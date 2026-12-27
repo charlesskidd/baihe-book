@@ -195,3 +195,10 @@
 .ex-input{display:block;width:100%;box-sizing:border-box;min-height:38px;padding:7px 11px;border-radius:11px;border:1px solid #e6c3d1;background:#fff;color:var(--ink,#2b2f33);font:inherit;font-size:14px}
 .ex-input:focus{outline:2px solid #e39ab4;outline-offset:1px}
 .ex-input::placeholder{color:#a58a96}
+
+/* ---------- GB-35 · pintasan Etalase Penulis + Galeri Katalog Tanpa Sekat ---------- */
+.gy-features{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:4px 0 12px}
+.gy-features .gy-feature{margin:0}
+@media (min-width:700px){.gy-features{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gy-feature-gal{background:linear-gradient(120deg,#fff4e6,#fbeaf1)}
+.gl-synnote{margin:-4px 0 10px;font-size:12.5px}
