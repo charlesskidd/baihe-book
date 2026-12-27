@@ -21,7 +21,7 @@
   function colorOf(b) { return PALETTE[hash(b.id || b.u || b.t) % PALETTE.length]; }
   function sizeLabel(b) { return b.p ? fmt(b.p) + " hal." : (b.ch ? String(b.ch) : ""); }
 
-  var S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7 };
+  var S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "" };
   var BOOKS = [], VIEW = [];
 
   /* ---------- pilihan bandingkan (localStorage, lintas rak) ---------- */
@@ -61,6 +61,17 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  /* ---------- filter pengecualian ("Tanpa Tag Ini") ---------- */
+  function exTerms() {
+    var out = S.ex.slice();
+    String(S.exq || "").split(/[,，;]/).forEach(function (t) { t = t.trim().toLowerCase(); if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
+  function excluded(b, terms) {
+    for (var i = 0; i < terms.length; i++) if (b._blob.indexOf(terms[i]) >= 0) return true;
+    return false;
+  }
+  var EX_HIDDEN = 0;
   function filtered() {
     var q = S.q.trim().toLowerCase();
     var list = BOOKS.filter(function (b) {
@@ -70,6 +81,13 @@
       if (q && b._blob.indexOf(q) < 0) return false;
       return true;
     });
+    var terms = exTerms();
+    EX_HIDDEN = 0;
+    if (terms.length) {
+      var keep = list.filter(function (b) { return !excluded(b, terms); });
+      EX_HIDDEN = list.length - keep.length;
+      list = keep;
+    }
     if (S.sort === "acak") return shuffle(list, S.seed);
     var cmp = {
       populer: function (a, b) { return ((b.l || 0) - (a.l || 0)) || ((b.p || 0) - (a.p || 0)); },
@@ -97,6 +115,51 @@
       "</div>";
   }
 
+  function topTags() {
+    var cnt = {}, order = [];
+    for (var i = 0; i < BOOKS.length; i++) {
+      var seen = {}, tg = BOOKS[i].tg.concat(BOOKS[i].g ? [BOOKS[i].g] : []);
+      for (var j = 0; j < tg.length; j++) {
+        var t = String(tg[j] || "").trim();
+        if (!t || seen[t.toLowerCase()]) continue;
+        seen[t.toLowerCase()] = 1;
+        if (!(t in cnt)) { cnt[t] = 0; order.push(t); }
+        cnt[t]++;
+      }
+    }
+    order.sort(function (a, b) { return cnt[b] - cnt[a]; });
+    return order.filter(function (t) { return cnt[t] < BOOKS.length || BOOKS.length < 3; }).slice(0, 8);
+  }
+  function exBarHtml() {
+    var top = topTags();
+    var h = '<div class="ex-bar" id="exbar"><div class="ex-top">' +
+      '<button type="button" class="ex-toggle" id="exToggle" aria-expanded="true" aria-controls="exBody"><span class="ex-ico">⊘</span> Tanpa Tag / Kata <span class="ex-caret" aria-hidden="true">▾</span></button>' +
+      '<span class="ex-sum" id="exSum" aria-live="polite"></span>' +
+      '<button type="button" class="ex-reset" id="exReset" hidden>Reset</button></div>' +
+      '<div class="ex-body" id="exBody">';
+    if (top.length) {
+      h += '<div class="ex-chips" id="exChips" role="group" aria-label="Ketuk tag untuk menyembunyikannya">';
+      for (var i = 0; i < top.length; i++) h += '<button type="button" class="ex-chip" data-ex="' + esc(top[i]) + '" aria-pressed="false"><span class="ex-x">✕</span> ' + esc(top[i]) + "</button>";
+      h += "</div>";
+    }
+    h += '<input class="ex-input" id="exq" type="text" placeholder="Kecualikan tag/kata, pisahkan koma…" aria-label="Kecualikan tag atau kata, pisahkan dengan koma" autocomplete="off"></div></div>';
+    return h;
+  }
+  function syncEx() {
+    var terms = exTerms(), active = terms.length > 0;
+    var chips = app.querySelectorAll("[data-ex]");
+    for (var i = 0; i < chips.length; i++) {
+      var on = S.ex.indexOf(chips[i].getAttribute("data-ex").toLowerCase()) >= 0;
+      chips[i].classList.toggle("on", on); chips[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    var sum = document.getElementById("exSum"), rs = document.getElementById("exReset"), tg = document.getElementById("exToggle");
+    if (sum) sum.textContent = active ? "Menyembunyikan " + fmt(EX_HIDDEN) + " judul" : "";
+    if (rs) rs.hidden = !active;
+    if (tg) tg.classList.toggle("active", active);
+    var bar = document.getElementById("exbar");
+    if (bar) bar.classList.toggle("has-ex", active);
+  }
+
   function renderShell() {
     var hasFav = BOOKS.some(function (b) { return b.f; }), hasQw = BOOKS.some(function (b) { return b.q; });
     var h = '<div class="gy-search"><div class="gy-searchbox"><span class="gy-ico">⌕</span>' +
@@ -110,6 +173,7 @@
     var sorts = JJ ? [["asli", "Terbaru"], ["judul", "Judul A–Z"], ["acak", "Acak"]] : [["populer", "Paling Disukai"], ["judul", "Judul A–Z"], ["acak", "Acak"]];
     for (var i = 0; i < sorts.length; i++) h += '<button type="button" class="gy-chip' + (S.sort === sorts[i][0] ? " on" : "") + '" data-s="' + sorts[i][0] + '">' + sorts[i][1] + "</button>";
     h += "</div></div></div>";
+    h += exBarHtml();
     h += '<div class="kc-row"><button type="button" class="kc-btn" id="kc">🎲 Kocok Sampul</button><span class="kc-note" id="kcn">Pilih 1 buku acak dari daftar yang sedang tampil</span></div>';
     h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
     h += '<div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
@@ -130,6 +194,7 @@
       "0 dari " + fmt(BOOKS.length) + " judul";
     var kb = document.getElementById("kc"), kn = document.getElementById("kcn");
     if (kb) { kb.disabled = !VIEW.length; kn.textContent = VIEW.length ? (VIEW.length === 1 ? "Hanya 1 judul cocok — langsung dibuka" : "Pilih 1 buku acak dari " + fmt(VIEW.length) + " judul yang tampil") : "Tidak ada judul untuk dikocok — hapus pencarian atau filter dulu"; }
+    syncEx();
     var at = document.getElementById("at");
     if (S.tag) { at.hidden = false; at.innerHTML = 'Tag aktif: <button type="button" id="atx">#' + esc(S.tag) + " ✕</button>"; }
     else { at.hidden = true; at.innerHTML = ""; }
@@ -313,11 +378,26 @@
     var q = document.getElementById("q"), t = null;
     q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { S.q = q.value; S.page = 1; renderList(false); }, 160); });
     document.getElementById("qx").addEventListener("click", function () { q.value = ""; S.q = ""; S.page = 1; renderList(false); });
+    var exq = document.getElementById("exq"), et = null;
+    if (exq) exq.addEventListener("input", function () { clearTimeout(et); et = setTimeout(function () { S.exq = exq.value; S.page = 1; renderList(false); }, 160); });
     if (app._bb) return; app._bb = true;
     app.addEventListener("click", function (ev) {
       var el = ev.target.closest("button");
       if (!el) return;
       if (el.id === "kc") { kocok(); return; }
+      if (el.id === "exToggle") {
+        var body = document.getElementById("exBody"), open = el.getAttribute("aria-expanded") !== "true";
+        el.setAttribute("aria-expanded", open ? "true" : "false"); if (body) body.hidden = !open; return;
+      }
+      if (el.id === "exReset") {
+        S.ex = []; S.exq = ""; var ei = document.getElementById("exq"); if (ei) ei.value = ""; S.page = 1; renderList(false); return;
+      }
+      var ex = el.getAttribute("data-ex");
+      if (ex != null) {
+        var key = ex.toLowerCase(), at2 = S.ex.indexOf(key);
+        if (at2 >= 0) S.ex.splice(at2, 1); else S.ex.push(key);
+        S.page = 1; renderList(false); return;
+      }
       var c = el.getAttribute("data-c");
       if (c != null) { ev.stopPropagation(); var bk = VIEW[+c]; if (bk) showToast(toggleCmp(bk)); return; }
       var i = el.getAttribute("data-i");
@@ -379,7 +459,7 @@
   }
 
   function showList(list, name) {
-    S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7 };
+    S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "" };
     if (name) SHELF.name = name;
     BOOKS = prep(list);
     renderShell();
