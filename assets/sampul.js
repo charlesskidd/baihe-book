@@ -1,7 +1,8 @@
-/* Daftar Pustaka · Baihe Book — rak sampul buku (tanpa dependensi luar). */
+/* Daftar Pustaka · Baihe Book — rak sampul buku + bandingkan 2 buku (tanpa dependensi luar). */
 (function (global) {
   "use strict";
   var PAGE_SIZE = 30;
+  var CMP_KEY = "bb-bandingkan-v1";
   var SHELF = global.SHELF || {};
   var app = document.getElementById("app");
   if (!app) return;
@@ -18,9 +19,32 @@
   function fmt(n) { return Number(n || 0).toLocaleString("id-ID"); }
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function colorOf(b) { return PALETTE[hash(b.id || b.u || b.t) % PALETTE.length]; }
+  function sizeLabel(b) { return b.p ? fmt(b.p) + " hal." : (b.ch ? String(b.ch) : ""); }
 
   var S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7 };
   var BOOKS = [], VIEW = [];
+
+  /* ---------- pilihan bandingkan (localStorage, lintas rak) ---------- */
+  function loadCmp() {
+    try { var a = JSON.parse(localStorage.getItem(CMP_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.id; }).slice(0, 2) : []; }
+    catch (e) { return []; }
+  }
+  var CMP = loadCmp();
+  function saveCmp() { try { localStorage.setItem(CMP_KEY, JSON.stringify(CMP)); } catch (e) {} }
+  function inCmp(id) { for (var i = 0; i < CMP.length; i++) if (CMP[i].id === id) return true; return false; }
+  function snap(b) {
+    return { id: b.id, t: b.t, o: b.o || "", a: b.a, g: b.g || "", p: b.p || 0, l: b.l || 0, s: b.s || "", ch: b.ch || "",
+      d: b.d || "", dl: b.dl || "", tg: (b.tg || []).slice(), u: b.u || "", sy: b.sy || "", f: !!b.f, q: !!b.q, jj: JJ,
+      shelf: SHELF.name || "", shelfUrl: location.pathname.split("/").pop() };
+  }
+  /* returns message */
+  function toggleCmp(b) {
+    if (inCmp(b.id)) { CMP = CMP.filter(function (x) { return x.id !== b.id; }); saveCmp(); syncCmp(); return "Dilepas dari perbandingan"; }
+    var msg;
+    if (CMP.length < 2) { CMP.push(snap(b)); msg = CMP.length === 2 ? "2 buku siap dibandingkan" : "Buku 1 dipilih · pilih 1 buku lagi"; }
+    else { CMP[1] = snap(b); msg = "Sudah 2 buku: buku ke-2 diganti judul ini"; }
+    saveCmp(); syncCmp(); return msg;
+  }
 
   function prep(list) {
     for (var i = 0; i < list.length; i++) {
@@ -61,11 +85,16 @@
     if (JJ) marks += '<span class="bk-mk bk-jj">JJWXC</span>';
     if (b.f) marks += '<span class="bk-mk" title="Favorit Baihe Link">★</span>';
     if (b.q) marks += '<span class="bk-mk" title="Transmigrasi Cepat">⚡</span>';
-    return '<button type="button" class="bk" data-i="' + k + '" style="--c1:' + c[0] + ';--c2:' + c[1] + '" aria-label="' + esc(b.t) + ' — ketuk untuk baca sinopsis">' +
+    var sel = inCmp(b.id), size = sizeLabel(b);
+    return '<div class="bk-cell" style="--c1:' + c[0] + ';--c2:' + c[1] + '">' +
+      '<button type="button" class="bk" data-i="' + k + '" aria-label="' + esc(b.t) + (size ? " · " + esc(size) : "") + ' — ketuk untuk baca sinopsis">' +
       '<span class="bk-top"><span class="bk-mks">' + marks + '</span><span class="bk-no">No. ' + b._n + "</span></span>" +
       '<span class="bk-mid"><span class="bk-t">' + esc(b.t) + "</span>" + (b.o ? '<span class="bk-o">' + esc(b.o) + "</span>" : "") + "</span>" +
-      '<span class="bk-bot"><span class="bk-a">' + esc(b.a) + '</span><span class="bk-rule"></span><span class="bk-hint">Ketuk untuk baca sinopsis</span></span>' +
-      "</button>";
+      '<span class="bk-bot"><span class="bk-a">' + esc(b.a) + '</span><span class="bk-rule"></span>' +
+      '<span class="bk-foot"><span class="bk-pg">' + (size ? esc(size) : "Sinopsis ›") + "</span></span></span>" +
+      "</button>" +
+      '<button type="button" class="bk-cmp' + (sel ? " on" : "") + '" data-c="' + k + '" aria-pressed="' + (sel ? "true" : "false") + '" title="Bandingkan">' + (sel ? "✓ Dipilih" : "⇄ Banding") + "</button>" +
+      "</div>";
   }
 
   function renderShell() {
@@ -81,6 +110,7 @@
     var sorts = JJ ? [["asli", "Terbaru"], ["judul", "Judul A–Z"], ["acak", "Acak"]] : [["populer", "Paling Disukai"], ["judul", "Judul A–Z"], ["acak", "Acak"]];
     for (var i = 0; i < sorts.length; i++) h += '<button type="button" class="gy-chip' + (S.sort === sorts[i][0] ? " on" : "") + '" data-s="' + sorts[i][0] + '">' + sorts[i][1] + "</button>";
     h += "</div></div></div>";
+    h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
     h += '<div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
     app.innerHTML = h;
     bind();
@@ -104,18 +134,33 @@
     if (scroll) { var top = document.getElementById("cnt").getBoundingClientRect().top + global.scrollY - 90; global.scrollTo(0, Math.max(0, top)); }
   }
 
-  /* ---------- modal ---------- */
-  var modal = document.createElement("div");
-  modal.className = "md"; modal.hidden = true;
-  modal.innerHTML = '<div class="md-back" data-close="1"></div><div class="md-sheet" role="dialog" aria-modal="true" aria-labelledby="mdT">' +
-    '<button type="button" class="md-x" data-close="1" aria-label="Tutup">×</button><div class="md-body" id="mdB"></div></div>';
-  document.body.appendChild(modal);
-  var toast = document.createElement("div"); toast.className = "toast"; toast.hidden = true; document.body.appendChild(toast);
-  var toastT = null;
-  function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, 1800); }
-  var lastFocus = null;
+  /* ---------- modal detail ---------- */
+  function mkModal(extraCls, bodyId, labelId) {
+    var m = document.createElement("div");
+    m.className = "md " + extraCls; m.hidden = true;
+    m.innerHTML = '<div class="md-back" data-close="1"></div><div class="md-sheet" role="dialog" aria-modal="true" aria-labelledby="' + labelId + '">' +
+      '<button type="button" class="md-x" data-close="1" aria-label="Tutup">×</button><div class="md-body" id="' + bodyId + '"></div></div>';
+    document.body.appendChild(m);
+    return m;
+  }
+  var modal = mkModal("md-book", "mdB", "mdT");
+  var cmodal = mkModal("md-cmp", "cmB", "cmT");
+  var toast = document.createElement("div"); toast.className = "toast"; toast.hidden = true; toast.setAttribute("role", "status"); document.body.appendChild(toast);
+  var tray = document.createElement("div"); tray.className = "cmp-tray"; tray.hidden = true; document.body.appendChild(tray);
+  var toastT = null, current = null, lastFocus = null;
+  function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, 2000); }
+  function lock() { document.documentElement.classList.toggle("md-lock", !modal.hidden || !cmodal.hidden); }
 
+  function cmpActions(b) {
+    var sel = inCmp(b.id);
+    var h = '<button type="button" class="gy-btn alt md-cmpbtn' + (sel ? " ok" : "") + '" data-cmp="1">' + (sel ? "✓ Dipilih untuk Bandingkan" : "⇄ Bandingkan") + "</button>";
+    if (CMP.length === 2 && sel) h += '<button type="button" class="gy-btn md-view" data-view="1">Lihat Perbandingan</button>';
+    else if (CMP.length === 2) h += '<p class="md-cmpnote">Sudah 2 buku dipilih — ketuk Bandingkan untuk mengganti buku ke-2, atau <button type="button" class="md-link" data-view="1">lihat perbandingan</button>.</p>';
+    else if (CMP.length === 1 && !sel) h += '<p class="md-cmpnote">Buku 1 sudah dipilih: <b>' + esc(CMP[0].t) + "</b>. Pilih judul ini sebagai buku ke-2.</p>";
+    return h;
+  }
   function openBook(b) {
+    current = b;
     var c = colorOf(b);
     var h = '<div class="md-head"><div class="md-mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span>' + esc((b.t || "").slice(0, 2)) + "</span></div><div class=\"md-hx\">" +
       '<h2 class="md-t" id="mdT">' + esc(b.t) + "</h2>" + (b.o ? '<div class="md-o">' + esc(b.o) + "</div>" : "") +
@@ -144,20 +189,87 @@
     h += '<div class="md-actions">';
     if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a>' +
       '<button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
-    h += "</div>";
+    h += '<div class="md-cmpbox" id="mdCmp">' + cmpActions(b) + "</div></div>";
     document.getElementById("mdB").innerHTML = h;
     lastFocus = document.activeElement;
-    modal.hidden = false;
-    document.documentElement.classList.add("md-lock");
+    modal.hidden = false; lock();
     document.getElementById("mdB").scrollTop = 0;
     modal.querySelector(".md-x").focus({ preventScroll: true });
   }
-  function closeModal() {
-    if (modal.hidden) return;
-    modal.hidden = true;
-    document.documentElement.classList.remove("md-lock");
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  function closeModal(m) {
+    if (m.hidden) return;
+    m.hidden = true; lock();
+    if (m === modal) current = null;
+    if (lastFocus && lastFocus.focus && modal.hidden && cmodal.hidden) lastFocus.focus({ preventScroll: true });
   }
+
+  /* ---------- bandingkan berdampingan ---------- */
+  function badgesOf(b) {
+    var out = [];
+    if (b.jj) out.push('<span class="gy-b md-jj">JJWXC</span>');
+    if (b.f) out.push('<span class="gy-b md-fav">★ Favorit</span>');
+    if (b.q) out.push('<span class="gy-b md-qw">⚡ Transmigrasi Cepat</span>');
+    if (b.s) out.push('<span class="gy-b md-st">' + esc(b.s) + "</span>");
+    return out.join("") || '<span class="cm-none">—</span>';
+  }
+  function openCompare() {
+    if (CMP.length < 2) { showToast("Pilih 2 buku dulu untuk dibandingkan"); return; }
+    var A = CMP[0], B = CMP[1];
+    function row(label, fa, fb) { return '<div class="cm-lab">' + label + '</div><div class="cm-c">' + fa + '</div><div class="cm-c">' + fb + "</div>"; }
+    function head(b, n) {
+      var c = colorOf(b);
+      return '<div class="cm-c cm-head"><div class="cm-cover" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span class="cm-n">Buku ' + n + '</span><span class="cm-ct">' + esc(b.t) + "</span></div>" +
+        '<div class="cm-t">' + esc(b.t) + "</div>" + (b.o ? '<div class="cm-o">' + esc(b.o) + "</div>" : "") +
+        '<div class="cm-a">' + esc(b.a) + "</div>" + (b.shelf ? '<div class="cm-sh">Rak: ' + esc(b.shelf) + "</div>" : "") + "</div>";
+    }
+    function num(v, unit) { return v ? fmt(v) + (unit ? " " + unit : "") : '<span class="cm-none">—</span>'; }
+    function pagesOf(b) { return b.p ? fmt(b.p) + " hal." : (b.ch ? esc(b.ch) : '<span class="cm-none">—</span>'); }
+    function tags(b) { return b.tg && b.tg.length ? '<div class="cm-tags">' + b.tg.map(function (t) { return '<span class="cm-tag">#' + esc(t) + "</span>"; }).join("") + "</div>" : '<span class="cm-none">—</span>'; }
+    function acts(b, n) {
+      var h = '<div class="cm-acts">';
+      if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a><button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
+      h += '<button type="button" class="gy-btn alt cm-rm" data-rm="' + n + '">Lepas</button></div>';
+      return h;
+    }
+    var h = '<h2 class="cm-title" id="cmT">Bandingkan 2 Buku Berdampingan</h2>';
+    h += '<div class="cm-grid"><div class="cm-lab cm-lab0"></div>' + head(A, 1) + head(B, 2);
+    h += row("Halaman", pagesOf(A), pagesOf(B));
+    h += row("Suka", num(A.l, "♥"), num(B.l, "♥"));
+    h += row("Genre", A.g ? esc(A.g) : '<span class="cm-none">—</span>', B.g ? esc(B.g) : '<span class="cm-none">—</span>');
+    h += row("Status / Badge", '<div class="cm-badges">' + badgesOf(A) + "</div>", '<div class="cm-badges">' + badgesOf(B) + "</div>");
+    h += row("Tag / Trope", tags(A), tags(B));
+    h += '<div class="cm-lab"></div><div class="cm-c">' + acts(A, 0) + '</div><div class="cm-c">' + acts(B, 1) + "</div></div>";
+    h += '<div class="cm-synhead"><h3 class="md-sh">Sinopsis Lengkap</h3><div class="cm-view" role="group" aria-label="Tampilan sinopsis">' +
+      '<button type="button" class="gy-chip on" data-sv="both">Berdampingan</button><button type="button" class="gy-chip" data-sv="a">Buku 1</button><button type="button" class="gy-chip" data-sv="b">Buku 2</button></div></div>';
+    h += '<div class="cm-syns" id="cmSyn" data-v="both"><div class="cm-syn cm-sa"><div class="cm-synt">Buku 1 · ' + esc(A.t) + '</div><p>' + (A.sy ? esc(A.sy) : "Sinopsis belum tersedia.") + '</p></div>' +
+      '<div class="cm-syn cm-sb"><div class="cm-synt">Buku 2 · ' + esc(B.t) + '</div><p>' + (B.sy ? esc(B.sy) : "Sinopsis belum tersedia.") + "</p></div></div>";
+    document.getElementById("cmB").innerHTML = h;
+    if (modal.hidden) lastFocus = document.activeElement;
+    modal.hidden = true; current = null;
+    cmodal.hidden = false; lock();
+    document.getElementById("cmB").scrollTop = 0;
+    cmodal.querySelector(".md-x").focus({ preventScroll: true });
+  }
+
+  function renderTray() {
+    var n = CMP.length;
+    tray.hidden = n === 0;
+    document.documentElement.classList.toggle("has-tray", n > 0);
+    if (!n) { tray.innerHTML = ""; return; }
+    var h = '<div class="cmp-in"><div class="cmp-txt"><b>' + n + "/2 dipilih</b>: " + esc(CMP[0].t) + (n === 2 ? " <span class=\"cmp-vs\">vs</span> " + esc(CMP[1].t) : ' <span class="cmp-hint">· pilih 1 buku lagi</span>') + "</div>";
+    h += '<div class="cmp-btns">' + (n === 2 ? '<button type="button" class="gy-btn" data-view="1">Bandingkan 2 Buku</button>' : "") + '<button type="button" class="gy-btn alt" data-clear="1">Hapus</button></div></div>';
+    tray.innerHTML = h;
+  }
+  function syncCmp() {
+    renderTray();
+    var pills = app.querySelectorAll(".bk-cmp");
+    for (var i = 0; i < pills.length; i++) {
+      var b = VIEW[+pills[i].getAttribute("data-c")], on = !!(b && inCmp(b.id));
+      pills[i].classList.toggle("on", on); pills[i].setAttribute("aria-pressed", on ? "true" : "false"); pills[i].textContent = on ? "✓ Dipilih" : "⇄ Banding";
+    }
+    if (current && !modal.hidden) { var box = document.getElementById("mdCmp"); if (box) box.innerHTML = cmpActions(current); }
+  }
+
   function copyText(text) {
     function done(ok) { showToast(ok ? "Tautan tersalin ✓" : "Gagal menyalin tautan"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
@@ -166,15 +278,31 @@
   function fallback(text) {
     try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok; } catch (e) { return false; }
   }
-  modal.addEventListener("click", function (ev) {
-    var el = ev.target.closest("[data-close],[data-copy],[data-tag]");
+  function onShared(ev, m) {
+    var el = ev.target.closest("[data-close],[data-copy],[data-tag],[data-cmp],[data-view],[data-rm],[data-sv],[data-clear]");
     if (!el) return;
-    if (el.hasAttribute("data-close")) { closeModal(); return; }
+    if (el.hasAttribute("data-close")) { closeModal(m); return; }
     if (el.hasAttribute("data-copy")) { copyText(el.getAttribute("data-copy")); return; }
+    if (el.hasAttribute("data-view")) { openCompare(); return; }
+    if (el.hasAttribute("data-clear")) { CMP = []; saveCmp(); syncCmp(); showToast("Pilihan perbandingan dihapus"); return; }
+    if (el.hasAttribute("data-cmp")) { if (current) showToast(toggleCmp(current)); return; }
+    if (el.hasAttribute("data-rm")) {
+      var gone = CMP.splice(+el.getAttribute("data-rm"), 1)[0]; saveCmp(); syncCmp(); closeModal(cmodal);
+      showToast("Dilepas: " + (gone ? gone.t : "")); return;
+    }
+    if (el.hasAttribute("data-sv")) {
+      var v = el.getAttribute("data-sv"); document.getElementById("cmSyn").setAttribute("data-v", v);
+      var cs = cmodal.querySelectorAll("[data-sv]"); for (var i = 0; i < cs.length; i++) cs[i].classList.toggle("on", cs[i] === el); return;
+    }
     var tag = el.getAttribute("data-tag");
-    if (tag) { S.tag = tag; S.page = 1; closeModal(); renderList(true); }
-  });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeModal(); });
+    if (tag && m === modal) { S.tag = tag; S.page = 1; closeModal(modal); renderList(true); }
+  }
+  modal.addEventListener("click", function (ev) { onShared(ev, modal); });
+  cmodal.addEventListener("click", function (ev) { onShared(ev, cmodal); });
+  tray.addEventListener("click", function (ev) { onShared(ev, null); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { if (!cmodal.hidden) closeModal(cmodal); else closeModal(modal); } });
+  global.addEventListener("storage", function (ev) { if (ev.key === CMP_KEY) { CMP = loadCmp(); syncCmp(); } });
+  global.addEventListener("pageshow", function () { CMP = loadCmp(); syncCmp(); });
 
   function bind() {
     var q = document.getElementById("q"), t = null;
@@ -183,6 +311,8 @@
     app.addEventListener("click", function (ev) {
       var el = ev.target.closest("button");
       if (!el) return;
+      var c = el.getAttribute("data-c");
+      if (c != null) { ev.stopPropagation(); var bk = VIEW[+c]; if (bk) showToast(toggleCmp(bk)); return; }
       var i = el.getAttribute("data-i");
       if (i != null) { openBook(VIEW[+i]); return; }
       var f = el.getAttribute("data-f");
@@ -199,6 +329,7 @@
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].getAttribute(attr) === val);
   }
 
+  renderTray();
   app.innerHTML = '<div class="gy-loading">Memuat rak dan sinopsis lengkap…</div>';
   fetch(new URL(SHELF.data, location.href).href).then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
