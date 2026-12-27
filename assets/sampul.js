@@ -110,6 +110,7 @@
     var sorts = JJ ? [["asli", "Terbaru"], ["judul", "Judul A–Z"], ["acak", "Acak"]] : [["populer", "Paling Disukai"], ["judul", "Judul A–Z"], ["acak", "Acak"]];
     for (var i = 0; i < sorts.length; i++) h += '<button type="button" class="gy-chip' + (S.sort === sorts[i][0] ? " on" : "") + '" data-s="' + sorts[i][0] + '">' + sorts[i][1] + "</button>";
     h += "</div></div></div>";
+    h += '<div class="kc-row"><button type="button" class="kc-btn" id="kc">🎲 Kocok Sampul</button><span class="kc-note" id="kcn">Pilih 1 buku acak dari daftar yang sedang tampil</span></div>';
     h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
     h += '<div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
     app.innerHTML = h;
@@ -127,6 +128,8 @@
     document.getElementById("cnt").textContent = VIEW.length ?
       "Menampilkan " + (start + 1) + "–" + (start + slice.length) + " dari " + fmt(VIEW.length) + " judul · total rak " + fmt(BOOKS.length) + " judul" :
       "0 dari " + fmt(BOOKS.length) + " judul";
+    var kb = document.getElementById("kc"), kn = document.getElementById("kcn");
+    if (kb) { kb.disabled = !VIEW.length; kn.textContent = VIEW.length ? (VIEW.length === 1 ? "Hanya 1 judul cocok — langsung dibuka" : "Pilih 1 buku acak dari " + fmt(VIEW.length) + " judul yang tampil") : "Tidak ada judul untuk dikocok — hapus pencarian atau filter dulu"; }
     var at = document.getElementById("at");
     if (S.tag) { at.hidden = false; at.innerHTML = 'Tag aktif: <button type="button" id="atx">#' + esc(S.tag) + " ✕</button>"; }
     else { at.hidden = true; at.innerHTML = ""; }
@@ -149,7 +152,7 @@
   var tray = document.createElement("div"); tray.className = "cmp-tray"; tray.hidden = true; document.body.appendChild(tray);
   var toastT = null, current = null, lastFocus = null;
   function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, 2000); }
-  function lock() { document.documentElement.classList.toggle("md-lock", !modal.hidden || !cmodal.hidden); }
+  function lock() { document.documentElement.classList.toggle("md-lock", !modal.hidden || !cmodal.hidden || (kov && !kov.hidden)); }
 
   function cmpActions(b) {
     var sel = inCmp(b.id);
@@ -159,7 +162,7 @@
     else if (CMP.length === 1 && !sel) h += '<p class="md-cmpnote">Buku 1 sudah dipilih: <b>' + esc(CMP[0].t) + "</b>. Pilih judul ini sebagai buku ke-2.</p>";
     return h;
   }
-  function openBook(b) {
+  function openBook(b, fromKocok) {
     current = b;
     var c = colorOf(b);
     var h = '<div class="md-head"><div class="md-mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span>' + esc((b.t || "").slice(0, 2)) + "</span></div><div class=\"md-hx\">" +
@@ -189,6 +192,7 @@
     h += '<div class="md-actions">';
     if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a>' +
       '<button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
+    if (fromKocok && VIEW.length > 1) h += '<button type="button" class="gy-btn alt kc-again" data-kocok="1">🎲 Kocok Lagi</button>';
     h += '<div class="md-cmpbox" id="mdCmp">' + cmpActions(b) + "</div></div>";
     document.getElementById("mdB").innerHTML = h;
     lastFocus = document.activeElement;
@@ -279,8 +283,9 @@
     try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok; } catch (e) { return false; }
   }
   function onShared(ev, m) {
-    var el = ev.target.closest("[data-close],[data-copy],[data-tag],[data-cmp],[data-view],[data-rm],[data-sv],[data-clear]");
+    var el = ev.target.closest("[data-close],[data-copy],[data-tag],[data-cmp],[data-view],[data-rm],[data-sv],[data-clear],[data-kocok]");
     if (!el) return;
+    if (el.hasAttribute("data-kocok")) { closeModal(modal); kocok(); return; }
     if (el.hasAttribute("data-close")) { closeModal(m); return; }
     if (el.hasAttribute("data-copy")) { copyText(el.getAttribute("data-copy")); return; }
     if (el.hasAttribute("data-view")) { openCompare(); return; }
@@ -300,7 +305,7 @@
   modal.addEventListener("click", function (ev) { onShared(ev, modal); });
   cmodal.addEventListener("click", function (ev) { onShared(ev, cmodal); });
   tray.addEventListener("click", function (ev) { onShared(ev, null); });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { if (!cmodal.hidden) closeModal(cmodal); else closeModal(modal); } });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !kcBusy) { if (!cmodal.hidden) closeModal(cmodal); else closeModal(modal); } });
   global.addEventListener("storage", function (ev) { if (ev.key === CMP_KEY) { CMP = loadCmp(); syncCmp(); } });
   global.addEventListener("pageshow", function () { CMP = loadCmp(); syncCmp(); });
 
@@ -308,9 +313,11 @@
     var q = document.getElementById("q"), t = null;
     q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { S.q = q.value; S.page = 1; renderList(false); }, 160); });
     document.getElementById("qx").addEventListener("click", function () { q.value = ""; S.q = ""; S.page = 1; renderList(false); });
+    if (app._bb) return; app._bb = true;
     app.addEventListener("click", function (ev) {
       var el = ev.target.closest("button");
       if (!el) return;
+      if (el.id === "kc") { kocok(); return; }
       var c = el.getAttribute("data-c");
       if (c != null) { ev.stopPropagation(); var bk = VIEW[+c]; if (bk) showToast(toggleCmp(bk)); return; }
       var i = el.getAttribute("data-i");
@@ -329,15 +336,65 @@
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].getAttribute(attr) === val);
   }
 
+  /* ---------- kocok sampul ---------- */
+  var kov = document.createElement("div");
+  kov.className = "kc-ov"; kov.hidden = true;
+  kov.innerHTML = '<div class="kc-box" role="status" aria-live="polite"><div class="kc-lab">🎲 Mengocok sampul…</div><div class="kc-stage" id="kcc"></div></div>';
+  document.body.appendChild(kov);
+  var kcBusy = false;
+  function kcCard(b) {
+    var c = colorOf(b), size = sizeLabel(b);
+    return '<div class="kc-cv" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span class="kc-t">' + esc(b.t) + '</span><span class="kc-a">' + esc(b.a) + '</span><span class="kc-p">' + esc(size || "") + "</span></div>";
+  }
+  function kocok() {
+    if (kcBusy) return;
+    var pool = VIEW;
+    if (!pool.length) { showToast("Tidak ada judul untuk dikocok — hapus pencarian atau filter dulu"); return; }
+    if (pool.length === 1) { openBook(pool[0], true); return; }
+    kcBusy = true;
+    var pick = pool[Math.floor(Math.random() * pool.length)], frames = [], last = null, guard = 0;
+    while (frames.length < 7 && guard++ < 60) {
+      var b = pool[Math.floor(Math.random() * pool.length)];
+      if (b === last || b === pick || (pool.length > 8 && frames.indexOf(b) >= 0)) continue;
+      frames.push(b); last = b;
+    }
+    frames.push(pick);
+    kov.hidden = false; kov.classList.remove("kc-done"); lock();
+    var stage = document.getElementById("kcc"), i = 0;
+    (function step() {
+      stage.innerHTML = kcCard(frames[i]);
+      i++;
+      if (i < frames.length) { setTimeout(step, 112); return; }
+      kov.classList.add("kc-done");
+      setTimeout(function () {
+        kov.hidden = true; kov.classList.remove("kc-done"); kcBusy = false;
+        var at = VIEW.indexOf(pick), start = (S.page - 1) * PAGE_SIZE;
+        if (at >= start && at < start + PAGE_SIZE) {
+          var cell = document.getElementById("grid").children[at - start];
+          if (cell) { cell.classList.add("bk-hl"); setTimeout(function () { cell.classList.remove("bk-hl"); }, 1800); }
+        }
+        openBook(pick, true);
+      }, 430);
+    })();
+  }
+
+  function showList(list, name) {
+    S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7 };
+    if (name) SHELF.name = name;
+    BOOKS = prep(list);
+    renderShell();
+    renderList(false);
+  }
+  global.BBShelf = { show: showList };
+
   renderTray();
+  if (SHELF.mode === "author") return;
   app.innerHTML = '<div class="gy-loading">Memuat rak dan sinopsis lengkap…</div>';
   fetch(new URL(SHELF.data, location.href).href).then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function (list) {
-    BOOKS = prep(list);
-    renderShell();
-    renderList(false);
+    showList(list);
   }).catch(function (err) {
     app.innerHTML = '<div class="gy-empty">Rak gagal dimuat: ' + esc(err.message) + "</div>";
   });
