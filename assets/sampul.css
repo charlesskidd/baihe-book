@@ -202,3 +202,30 @@
 @media (min-width:700px){.gy-features{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gy-feature-gal{background:linear-gradient(120deg,#fff4e6,#fbeaf1)}
 .gl-synnote{margin:-4px 0 10px;font-size:12.5px}
+
+/* GB-62 · tag metrik & genre JJWXC (palet Baihe Book) */
+.bk-cov{position:relative}
+.bk-tags{display:flex;flex-wrap:wrap;gap:4px;margin:7px 1px 0}
+.bk-pill{display:inline-flex;align-items:center;max-width:100%;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.35;letter-spacing:.01em;border:1px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-pill.mt-pop,.gy-b.md-mt.mt-pop{background:#fbeaf1;color:#b0446f;border-color:#f0cddd}
+.bk-pill.mt-fav,.gy-b.md-mt.mt-fav{background:#efecfb;color:#5b4bb8;border-color:#ddd6f5}
+.bk-pill.mt-thick,.gy-b.md-mt.mt-thick{background:#fdf1df;color:#9a5b12;border-color:#f1dfc0}
+.bk-pill.mt-short,.gy-b.md-mt.mt-short{background:#e6f6f3;color:#0f7f78;border-color:#c9e9e3}
+.bk-pill.bk-gp{background:#fffafb;color:#5b4a53;border-color:#ecd9e2;font-weight:700}
+.gy-b.md-mt{border:1px solid transparent}
+.jj-tagbar{margin:2px 0 10px;padding:9px 10px 6px;border:1px solid #f1e4ea;border-radius:14px;background:#fdf6f9}
+.jj-tagrow{display:flex;align-items:flex-start;gap:8px}
+.jj-chips .gy-chip{padding:6px 11px;font-size:12.5px}
+.jj-chips .jj-m.mt-pop{background:#fbeaf1;color:#b0446f;border-color:#f0cddd}
+.jj-chips .jj-m.mt-fav{background:#efecfb;color:#5b4bb8;border-color:#ddd6f5}
+.jj-chips .jj-m.mt-thick{background:#fdf1df;color:#9a5b12;border-color:#f1dfc0}
+.jj-chips .jj-m.mt-short{background:#e6f6f3;color:#0f7f78;border-color:#c9e9e3}
+.jj-chips .jj-m.on{color:#fff}
+.jj-chips .jj-m.mt-pop.on{background:#b0446f;border-color:#b0446f}
+.jj-chips .jj-m.mt-fav.on{background:#5b4bb8;border-color:#5b4bb8}
+.jj-chips .jj-m.mt-thick.on{background:#9a5b12;border-color:#9a5b12}
+.jj-chips .jj-m.mt-short.on{background:#0f7f78;border-color:#0f7f78}
+
+.jj-genrerow{margin-top:6px}
+.jj-genrechips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:6px}
+.jj-genrechips::-webkit-scrollbar{display:none}

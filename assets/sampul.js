@@ -21,7 +21,7 @@
   function colorOf(b) { return PALETTE[hash(b.id || b.u || b.t) % PALETTE.length]; }
   function sizeLabel(b) { return b.p ? fmt(b.p) + " hal." : (b.ch ? String(b.ch) : ""); }
 
-  var S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "" };
+  var S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "", pick: "" };
   var BOOKS = [], VIEW = [];
 
   /* ---------- pilihan bandingkan (localStorage, lintas rak) ---------- */
@@ -51,7 +51,9 @@
       var b = list[i];
       b._n = i + 1;
       b.tg = b.tg || [];
-      b._blob = (b.t + " " + (b.o || "") + " " + b.a + " " + (b.g || "") + " " + b.tg.join(" ") + " " + (b.sy || "")).toLowerCase();
+      b.mt = b.mt || [];
+      b.gt = b.gt || [];
+      b._blob = (b.t + " " + (b.o || "") + " " + b.a + " " + (b.g || "") + " " + b.tg.join(" ") + " " + b.mt.join(" ") + " " + b.gt.join(" ") + " " + (b.sy || "")).toLowerCase();
     }
     return list;
   }
@@ -78,6 +80,7 @@
       if (S.f === "fav" && !b.f) return false;
       if (S.f === "qw" && !b.q) return false;
       if (S.tag && b.tg.indexOf(S.tag) < 0) return false;
+      if (S.pick && b.mt.indexOf(S.pick) < 0 && b.gt.indexOf(S.pick) < 0 && b.tg.indexOf(S.pick) < 0) return false;
       if (q && b._blob.indexOf(q) < 0) return false;
       return true;
     });
@@ -104,15 +107,58 @@
     if (b.f) marks += '<span class="bk-mk" title="Favorit Baihe Link">★</span>';
     if (b.q) marks += '<span class="bk-mk" title="Transmigrasi Cepat">⚡</span>';
     var sel = inCmp(b.id), size = sizeLabel(b);
-    return '<div class="bk-cell" style="--c1:' + c[0] + ';--c2:' + c[1] + '">' +
+    return '<div class="bk-cell" style="--c1:' + c[0] + ';--c2:' + c[1] + '">' + (JJ ? '<div class="bk-cov">' : '') +
       '<button type="button" class="bk" data-i="' + k + '" aria-label="' + esc(b.t) + (size ? " · " + esc(size) : "") + ' — ketuk untuk baca sinopsis">' +
       '<span class="bk-top"><span class="bk-mks">' + marks + '</span><span class="bk-no">No. ' + b._n + "</span></span>" +
       '<span class="bk-mid"><span class="bk-t">' + esc(b.t) + "</span>" + (b.o ? '<span class="bk-o">' + esc(b.o) + "</span>" : "") + "</span>" +
       '<span class="bk-bot"><span class="bk-a">' + esc(b.a) + '</span><span class="bk-rule"></span>' +
       '<span class="bk-foot"><span class="bk-pg">' + (size ? esc(size) : "Sinopsis ›") + "</span></span></span>" +
       "</button>" +
-      '<button type="button" class="bk-cmp' + (sel ? " on" : "") + '" data-c="' + k + '" aria-pressed="' + (sel ? "true" : "false") + '" title="Bandingkan">' + (sel ? "✓ Dipilih" : "⇄ Banding") + "</button>" +
+      '<button type="button" class="bk-cmp' + (sel ? " on" : "") + '" data-c="' + k + '" aria-pressed="' + (sel ? "true" : "false") + '" title="Bandingkan">' + (sel ? "✓ Dipilih" : "⇄ Banding") + "</button>" + (JJ ? "</div>" : "") +
+      pillsHtml(b) +
       "</div>";
+  }
+
+  var METRIC_CLS = { "Terpopuler": "mt-pop", "Terbanyak Disukai": "mt-fav", "Tertebal": "mt-thick", "Bacaan Ringkas": "mt-short" };
+  var METRIC_ORDER = ["Terpopuler", "Terbanyak Disukai", "Tertebal", "Bacaan Ringkas"];
+  var GENRE_ORDER = ["Modern", "Sejarah", "Kuno & Istana", "Minguo", "Romantis Manis", "Ringan", "Drama Serius", "Sudut Pandang Seme", "Transmigrasi", "Masuk ke Novel", "Transmigrasi Cepat", "Kelahiran Kembali", "Sistem & Dunia Misi", "Intrik Istana", "Hiburan", "ABO", "Xianxia", "Fantasi", "Kiamat", "Kampus", "Slice of Life", "Misteri"];
+  function pillsHtml(b) {
+    if (!JJ) return "";
+    var h = "", i, g = [];
+    for (i = 0; i < METRIC_ORDER.length; i++) if (b.mt.indexOf(METRIC_ORDER[i]) >= 0) h += '<span class="bk-pill ' + METRIC_CLS[METRIC_ORDER[i]] + '">' + esc(METRIC_ORDER[i]) + "</span>";
+    for (i = 0; i < b.gt.length && g.length < 3; i++) if (METRIC_ORDER.indexOf(b.gt[i]) < 0) g.push(b.gt[i]);
+    for (i = 0; i < g.length; i++) h += '<span class="bk-pill bk-gp">' + esc(g[i]) + "</span>";
+    return h ? '<div class="bk-tags">' + h + "</div>" : "";
+  }
+  function pickBarHtml() {
+    if (!JJ) return "";
+    var cnt = {}, i, j;
+    for (i = 0; i < BOOKS.length; i++) {
+      var all = BOOKS[i].mt.concat(BOOKS[i].gt);
+      for (j = 0; j < all.length; j++) cnt[all[j]] = (cnt[all[j]] || 0) + 1;
+    }
+    var h = '<div class="jj-tagbar" id="jjbar"><div class="jj-tagrow"><span class="gy-flabel">Tag</span><div class="gy-chips jj-chips" role="group" aria-label="Saring berdasarkan tag sorotan">';
+    h += '<button type="button" class="gy-chip jj-pick' + (S.pick ? "" : " on") + '" data-pick="" aria-pressed="' + (S.pick ? "false" : "true") + '">Semua · ' + fmt(BOOKS.length) + "</button>";
+    for (i = 0; i < METRIC_ORDER.length; i++) {
+      var m = METRIC_ORDER[i];
+      if (!cnt[m]) continue;
+      h += '<button type="button" class="gy-chip jj-pick jj-m ' + METRIC_CLS[m] + (S.pick === m ? " on" : "") + '" data-pick="' + esc(m) + '" aria-pressed="' + (S.pick === m ? "true" : "false") + '">' + esc(m) + " · " + fmt(cnt[m]) + "</button>";
+    }
+    h += '</div></div><div class="jj-tagrow jj-genrerow"><span class="gy-flabel">Genre</span><div class="gy-chips jj-chips jj-genrechips" role="group" aria-label="Saring berdasarkan genre">';
+    for (i = 0; i < GENRE_ORDER.length; i++) {
+      var gname = GENRE_ORDER[i];
+      if (!cnt[gname]) continue;
+      h += '<button type="button" class="gy-chip jj-pick jj-g' + (S.pick === gname ? " on" : "") + '" data-pick="' + esc(gname) + '" aria-pressed="' + (S.pick === gname ? "true" : "false") + '">' + esc(gname) + " · " + fmt(cnt[gname]) + "</button>";
+    }
+    h += "</div></div></div>";
+    return h;
+  }
+  function syncPick() {
+    var btns = app.querySelectorAll("[data-pick]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-pick") === (S.pick || "");
+      btns[i].classList.toggle("on", on); btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
   }
 
   function topTags() {
@@ -173,6 +219,7 @@
     var sorts = JJ ? [["asli", "Terbaru"], ["judul", "Judul A–Z"], ["acak", "Acak"]] : [["populer", "Paling Disukai"], ["judul", "Judul A–Z"], ["acak", "Acak"]];
     for (var i = 0; i < sorts.length; i++) h += '<button type="button" class="gy-chip' + (S.sort === sorts[i][0] ? " on" : "") + '" data-s="' + sorts[i][0] + '">' + sorts[i][1] + "</button>";
     h += "</div></div></div>";
+    h += pickBarHtml();
     h += exBarHtml();
     h += '<div class="kc-row"><button type="button" class="kc-btn" id="kc">🎲 Kocok Sampul</button><span class="kc-note" id="kcn">Pilih 1 buku acak dari daftar yang sedang tampil</span></div>';
     h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
@@ -195,6 +242,7 @@
     var kb = document.getElementById("kc"), kn = document.getElementById("kcn");
     if (kb) { kb.disabled = !VIEW.length; kn.textContent = VIEW.length ? (VIEW.length === 1 ? "Hanya 1 judul cocok — langsung dibuka" : "Pilih 1 buku acak dari " + fmt(VIEW.length) + " judul yang tampil") : "Tidak ada judul untuk dikocok — hapus pencarian atau filter dulu"; }
     syncEx();
+    syncPick();
     var at = document.getElementById("at");
     if (S.tag) { at.hidden = false; at.innerHTML = 'Tag aktif: <button type="button" id="atx">#' + esc(S.tag) + " ✕</button>"; }
     else { at.hidden = true; at.innerHTML = ""; }
@@ -239,6 +287,7 @@
     if (b.q) h += '<span class="gy-b md-qw">⚡ Transmigrasi Cepat</span>';
     if (b.s) h += '<span class="gy-b md-st">' + esc(b.s) + "</span>";
     if (b.g) h += '<span class="gy-b md-g">' + esc(b.g) + "</span>";
+    if (JJ) for (var mi = 0; mi < METRIC_ORDER.length; mi++) if (b.mt.indexOf(METRIC_ORDER[mi]) >= 0) h += '<span class="gy-b md-mt ' + METRIC_CLS[METRIC_ORDER[mi]] + '">' + esc(METRIC_ORDER[mi]) + "</span>";
     h += "</div>";
     var meta = [];
     if (b.p) meta.push(fmt(b.p) + " halaman");
@@ -248,9 +297,11 @@
     if (b.x) meta.push(esc(b.x));
     if (b.e) meta.push("Akhir: " + esc(b.e));
     if (meta.length) h += '<div class="md-meta">' + meta.join(" · ") + "</div>";
-    if (b.tg.length) {
+    var showTags = b.tg.slice();
+    if (JJ) for (var gi = 0; gi < b.gt.length; gi++) if (showTags.indexOf(b.gt[gi]) < 0) showTags.push(b.gt[gi]);
+    if (showTags.length) {
       h += '<div class="gy-tags">';
-      for (var i = 0; i < b.tg.length; i++) h += '<button type="button" class="gy-tag' + (S.tag === b.tg[i] ? " on" : "") + '" data-tag="' + esc(b.tg[i]) + '">#' + esc(b.tg[i]) + "</button>";
+      for (var i = 0; i < showTags.length; i++) h += '<button type="button" class="gy-tag' + (S.tag === showTags[i] ? " on" : "") + '" data-tag="' + esc(showTags[i]) + '">#' + esc(showTags[i]) + "</button>";
       h += "</div>";
     }
     h += '<h3 class="md-sh">Sinopsis</h3><p class="md-syn">' + (b.sy ? esc(b.sy) : "Sinopsis belum tersedia.") + "</p>";
@@ -402,6 +453,8 @@
       if (c != null) { ev.stopPropagation(); var bk = VIEW[+c]; if (bk) showToast(toggleCmp(bk)); return; }
       var i = el.getAttribute("data-i");
       if (i != null) { openBook(VIEW[+i]); return; }
+      var pk = el.getAttribute("data-pick");
+      if (pk != null) { S.pick = pk; S.page = 1; renderList(false); return; }
       var f = el.getAttribute("data-f");
       if (f) { S.f = f; S.page = 1; mark("data-f", f); renderList(false); return; }
       var s = el.getAttribute("data-s");
@@ -459,7 +512,7 @@
   }
 
   function showList(list, name) {
-    S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "" };
+    S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "", pick: "" };
     if (name) SHELF.name = name;
     BOOKS = prep(list);
     renderShell();
