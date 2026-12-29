@@ -8,8 +8,8 @@
   if (!app) return;
   var JJ = SHELF.mode === "jjwxc";
   var PALETTE = [
-    ["#b85d72", "#9d4a5f"], ["#c06c52", "#a55a42"], ["#6e4b7a", "#5a3c65"], ["#4c6b8a", "#3d5873"], ["#4a7c6f", "#3b665b"],
-    ["#b8843b", "#9a6d2e"], ["#8c3b4a", "#73303d"], ["#525e8c", "#434d75"], ["#657a4c", "#52653d"], ["#8e5c78", "#764b63"]
+    ["var(--cover-1)", "var(--cover-1-end)"], ["var(--cover-2)", "var(--cover-2-end)"], ["var(--cover-3)", "var(--cover-3-end)"], ["var(--cover-4)", "var(--cover-4-end)"], ["var(--cover-5)", "var(--cover-5-end)"],
+    ["var(--cover-6)", "var(--cover-6-end)"], ["var(--cover-7)", "var(--cover-7-end)"], ["var(--cover-8)", "var(--cover-8-end)"], ["var(--cover-9)", "var(--cover-9-end)"], ["var(--cover-10)", "var(--cover-10-end)"]
   ];
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {

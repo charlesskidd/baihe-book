@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
   var PAGE = 24;
-  var PAL = ["#b85d72", "#c06c52", "#6e4b7a", "#4c6b8a", "#4a7c6f", "#b8843b", "#8c3b4a", "#525e8c", "#657a4c", "#8e5c78"];
+  var PAL = ["var(--cover-1)", "var(--cover-2)", "var(--cover-3)", "var(--cover-4)", "var(--cover-5)", "var(--cover-6)", "var(--cover-7)", "var(--cover-8)", "var(--cover-9)", "var(--cover-10)"];
   var A = [], S = { q: "", sort: "count", page: 1 }, cache = {}, listScroll = 0, cur = null;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
