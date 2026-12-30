@@ -617,6 +617,28 @@
     else if (CMP.length === 1 && !sel) h += '<p class="md-cmpnote">Buku 1 sudah dipilih: <b>' + esc(CMP[0].t) + "</b>. Pilih judul ini sebagai buku ke-2.</p>";
     return h;
   }
+  var KEMBARAN_CUSTOM = new Set(["r12-37-midsummer-murder","jj-jjwxc-abo-futuristik-1","jj-jjwxc-abo-futuristik-14","jj-jjwxc-abo-scifi-5","jj-jjwxc-abo-scifi-14","jj-jjwxc-misteri-infinite-10","jj-jjwxc-modern-kampus-21","jj-jjwxc-kampus-masa-muda-12","jj-jjwxc-misteri-infinite-6","jj-7128720","jj-3275326","jj-4898379","jj-4024346","jj-jjwxc-misteri-infinite-9","jj-jjwxc-horor-misteri-6","jj-5779855","jj-jjwxc-minguo-historis-2","jj-jjwxc-xianxia-mitos-7","jj-jjwxc-horor-misteri-3","jj-4122970","jj-jjwxc-misteri-infinite-8","jj-8804127","jj-jjwxc-misteri-infinite-4","jj-6069829","jj-5810972","jj-jjwxc-minguo-historis-19","jj-2390512","jj-jjwxc-urban-kerja-14","jj-2622004","jj-7982950"]);
+  function kembaranButton(b) {
+    var id = String(b.id == null ? "" : b.id);
+    var url = String(b.u || "");
+    var jj = /(?:^|\/|\.)jjwxc\.net\/(?:book2\/|onebook\.php\?novelid=)(\d+)/i.exec(url);
+    var target = "";
+    if (id.indexOf("jj-") === 0 || jj) {
+      var numeric = /^jj-(\d+)$/.exec(id);
+      if (numeric) target = "jj:" + encodeURIComponent(numeric[1]);
+      else if (jj) target = "jj:" + jj[1];
+    } else if (id) {
+      target = "52:" + encodeURIComponent(id);
+    }
+    if (!target) return "";
+    var href = "https://charlesskidd.github.io/baihe-gacha/kembaran.html?id=" + target;
+    if (KEMBARAN_CUSTOM.has(id)) {
+      var tags = (b.tg || []).concat(b.gt || []).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+      var text = [tags.join(", "), b.g || "", String(b.sy || "").slice(0, 600)].filter(Boolean).join(". ");
+      href += "&custom=" + encodeURIComponent(text || b.t || "");
+    }
+    return '<a class="gy-btn alt md-kembaran" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">Cari Kembaran ↗</a>';
+  }
   function openBook(b, fromKocok) {
     current = b;
     var c = colorOf(b);
@@ -647,6 +669,7 @@
     h += '<div class="md-actions">';
     if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a>' +
       '<button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
+    h += kembaranButton(b);
     if (fromKocok && VIEW.length > 1) h += '<button type="button" class="gy-btn alt kc-again" data-kocok="1">🎲 Kocok Lagi</button>';
     h += '<div class="md-cmpbox" id="mdCmp">' + cmpActions(b) + "</div></div>";
     document.getElementById("mdB").innerHTML = h;

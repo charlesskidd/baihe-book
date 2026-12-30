@@ -275,3 +275,7 @@
 .af-spill.info{cursor:default;background:var(--p-surface)}
 .af-spill.af-clearall{background:var(--p-primary);border-color:var(--p-primary);color:var(--p-on-primary)}
 @media (max-width:520px){.gy-flabel{width:56px}}
+
+.md-actions .gy-btn.md-kembaran{flex:1 1 100%;box-sizing:border-box;background:var(--p-tint,#f4edf0);color:var(--p-primary,#82304a);border-color:var(--p-primary,#82304a);text-align:center;text-decoration:none}
+.md-actions .gy-btn.md-kembaran:hover{background:var(--p-primary,#82304a);color:var(--p-on-primary,#fff)}
+.md-actions .gy-btn.md-kembaran:focus-visible{outline:2px solid var(--p-primary-dark,#582132);outline-offset:2px}
