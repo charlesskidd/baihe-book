@@ -119,6 +119,339 @@
     for (var i = 0; i < terms.length; i++) if (b._blob.indexOf(terms[i]) >= 0) return true;
     return false;
   }
+  /* ---------- filter lanjutan: genre, tag, ketebalan, rentang (dihitung dari data yang dimuat) ---------- */
+  var AF_UNIT = "p";
+  var AF_GENRES = [], AF_TAGS = [], AF_STATUS = [], AF_THICK = [];
+  function afInit() {
+    S.genre = ""; S.tags = []; S.match = "all"; S.thick = ""; S.pmin = ""; S.pmax = ""; S.author = ""; S.status = ""; S.tagq = "";
+  }
+  function afHasTag(b, t) {
+    if (b.tg && b.tg.indexOf(t) >= 0) return true;
+    if (b.gt && b.gt.indexOf(t) >= 0) return true;
+    return b.g === t;
+  }
+  function afTagsOk(b) {
+    if (S.tag && b.tg.indexOf(S.tag) < 0) return false;
+    var sel = S.tags || [];
+    if (!sel.length) return true;
+    var i;
+    if (S.match === "any") {
+      for (i = 0; i < sel.length; i++) if (afHasTag(b, sel[i])) return true;
+      return false;
+    }
+    for (i = 0; i < sel.length; i++) if (!afHasTag(b, sel[i])) return false;
+    return true;
+  }
+  function afSize(b) { return AF_UNIT === "wc" ? (Number(b.wc) || 0) : (Number(b.p) || 0); }
+  function afThickOk(b, v) {
+    if (!v) return true;
+    var n = afSize(b);
+    if (!n) return false;
+    var m;
+    if (v.indexOf("lt") === 0) { m = +v.slice(2); return n < m; }
+    if (v.indexOf("ge") === 0) { m = +v.slice(2); return n >= m; }
+    return true;
+  }
+  function afNum(v) { v = String(v == null ? "" : v).trim().replace(/[^0-9.]/g, ""); if (!v) return NaN; var n = parseFloat(v); return isFinite(n) ? n : NaN; }
+  function afRangeOk(b) {
+    var mn = afNum(S.pmin), mx = afNum(S.pmax);
+    if (isNaN(mn) && isNaN(mx)) return true;
+    var n = afSize(b);
+    if (!n) return false;
+    if (!isNaN(mn) && n < mn) return false;
+    if (!isNaN(mx) && n > mx) return false;
+    return true;
+  }
+  /* semua syarat kecuali pengurutan; skip = faset yang diabaikan saat menghitung jumlah */
+  function afPass(b, skip) {
+    if (skip !== "f") {
+      if (S.f === "fav" && !b.f) return false;
+      if (S.f === "qw" && !b.q) return false;
+      if (S.f && S.f.indexOf("st:") === 0 && b.s !== S.f.slice(3)) return false;
+    }
+    if (S.pick && (b.mt || []).indexOf(S.pick) < 0 && (b.gt || []).indexOf(S.pick) < 0 && b.tg.indexOf(S.pick) < 0) return false;
+    var q = S.q.trim().toLowerCase();
+    if (q && b._blob.indexOf(q) < 0) return false;
+    var terms = skip === "ex" ? [] : exTerms();
+    if (terms.length && excluded(b, terms)) return false;
+    if (skip !== "status" && S.status && b.s !== S.status) return false;
+    if (skip !== "genre" && S.genre && b.g !== S.genre) return false;
+    if (skip !== "tags" && !afTagsOk(b)) return false;
+    if (skip !== "thick" && !afThickOk(b, S.thick)) return false;
+    if (skip !== "range" && !afRangeOk(b)) return false;
+    if (skip !== "author") {
+      var aq = String(S.author || "").trim().toLowerCase();
+      if (aq && String(b.a || "").toLowerCase().indexOf(aq) < 0) return false;
+    }
+    return true;
+  }
+  function afBase(skip) {
+    var out = [];
+    for (var i = 0; i < BOOKS.length; i++) if (afPass(BOOKS[i], skip)) out.push(BOOKS[i]);
+    return out;
+  }
+  function afCount(list, fn) { var n = 0; for (var i = 0; i < list.length; i++) if (fn(list[i])) n++; return n; }
+  function afPrepare() {
+    var i, j, b, np = 0, nw = 0, gc = {}, go = [], tc = {}, to = [], sc = {}, so = [];
+    for (i = 0; i < BOOKS.length; i++) {
+      b = BOOKS[i];
+      if (b.p) np++;
+      if (b.wc) nw++;
+      var g = String(b.g || "").trim();
+      if (g) { if (!(g in gc)) { gc[g] = 0; go.push(g); } gc[g]++; }
+      var st = String(b.s || "").trim();
+      if (st) { if (!(st in sc)) { sc[st] = 0; so.push(st); } sc[st]++; }
+      var seen = {}, all = (b.tg || []).concat(b.gt || []);
+      for (j = 0; j < all.length; j++) {
+        var t = String(all[j] || "").trim();
+        if (!t || seen[t]) continue;
+        seen[t] = 1;
+        if (!(t in tc)) { tc[t] = 0; to.push(t); }
+        tc[t]++;
+      }
+    }
+    AF_UNIT = (np === 0 && nw > 0) ? "wc" : "p";
+    go.sort(function (x, y) { return gc[y] - gc[x] || x.localeCompare(y, "id"); });
+    AF_GENRES = go.map(function (g) { return [g, gc[g]]; });
+    to.sort(function (x, y) { return tc[y] - tc[x] || x.localeCompare(y, "id"); });
+    AF_TAGS = to.filter(function (t) { return tc[t] < BOOKS.length || BOOKS.length < 4; }).map(function (t) { return [t, tc[t]]; });
+    so.sort(function (x, y) { return sc[y] - sc[x]; });
+    AF_STATUS = so.length > 1 ? so.map(function (s) { return [s, sc[s]]; }) : [];
+    var cand = AF_UNIT === "wc" ?
+      [["lt150000", "< 150 ribu karakter"], ["ge150000", "≥ 150 ribu karakter"], ["ge300000", "≥ 300 ribu karakter"], ["ge400000", "≥ 400 ribu karakter"], ["ge600000", "≥ 600 ribu karakter"], ["ge1000000", "≥ 1 juta karakter"]] :
+      [["lt50", "< 50 halaman"], ["lt100", "< 100 halaman"], ["ge50", "≥ 50 halaman"], ["ge100", "≥ 100 halaman"], ["ge150", "≥ 150 halaman"], ["ge200", "≥ 200 halaman"], ["ge300", "≥ 300 halaman"], ["ge500", "≥ 500 halaman"]];
+    var sized = afCount(BOOKS, function (x) { return afSize(x) > 0; });
+    AF_THICK = [];
+    if (sized > 0) {
+      for (i = 0; i < cand.length; i++) {
+        (function (c) {
+          var n = afCount(BOOKS, function (x) { return afThickOk(x, c[0]); });
+          if (n > 0 && n < sized) AF_THICK.push(c);
+        })(cand[i]);
+      }
+    }
+  }
+  function afChip(attr, val, label, on, extra) {
+    return '<button type="button" class="gy-chip' + (extra ? " " + extra : "") + (on ? " on" : "") + '" ' + attr + '="' + esc(val) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + ' <small class="af-n"></small></button>';
+  }
+  function afBarsHtml() {
+    var h = "", i;
+    if (AF_GENRES.length > 1 && !document.getElementById("jjbar") && !(typeof JJ !== "undefined" && JJ)) {
+      h += '<div class="gy-frow af-row" id="afGenreRow"><span class="gy-flabel">Genre</span><div class="gy-chips af-scroll" role="group" aria-label="Saring berdasarkan genre">';
+      h += afChip("data-genre", "", "Semua", !S.genre);
+      var top = AF_GENRES.slice(0, 12);
+      if (S.genre && !top.some(function (g) { return g[0] === S.genre; })) top.push([S.genre, 0]);
+      for (i = 0; i < top.length; i++) h += afChip("data-genre", top[i][0], top[i][0], S.genre === top[i][0]);
+      h += "</div></div>";
+    }
+    if (AF_TAGS.length > 1) {
+      h += '<div class="gy-frow af-row" id="afTagRow"><span class="gy-flabel">' + ((typeof JJ !== "undefined" && JJ) ? "Tag Lain" : "Tag") + '</span><div class="gy-chips af-scroll" role="group" aria-label="Saring berdasarkan tag populer">';
+      h += afChip("data-itag", "", "Semua", !(S.tags || []).length);
+      var tt = AF_TAGS.slice(0, 14).map(function (t) { return t[0]; });
+      for (i = 0; i < (S.tags || []).length; i++) if (tt.indexOf(S.tags[i]) < 0) tt.push(S.tags[i]);
+      for (i = 0; i < tt.length; i++) h += afChip("data-itag", tt[i], tt[i], (S.tags || []).indexOf(tt[i]) >= 0);
+      h += "</div></div>";
+    }
+    return h ? '<div class="gy-filters af-bars">' + h + "</div>" : "";
+  }
+  function afUnitWord() { return AF_UNIT === "wc" ? "karakter" : "halaman"; }
+  function afAdvHtml() {
+    var unit = afUnitWord(), i;
+    var h = '<details class="af-adv" id="afAdv"><summary><span class="af-caret" aria-hidden="true">▶</span> Filter lanjutan <span class="af-advn" id="afAdvN"></span></summary><div class="af-grid">';
+    if (AF_GENRES.length > 1) {
+      h += '<label>Genre<select id="afGenre"><option value="">Semua genre</option>';
+      for (i = 0; i < AF_GENRES.length; i++) h += '<option value="' + esc(AF_GENRES[i][0]) + '">' + esc(AF_GENRES[i][0]) + "</option>";
+      h += "</select></label>";
+    }
+    if (AF_STATUS.length > 1) {
+      h += '<label>Status<select id="afStatus"><option value="">Semua status</option>';
+      for (i = 0; i < AF_STATUS.length; i++) h += '<option value="' + esc(AF_STATUS[i][0]) + '">' + esc(AF_STATUS[i][0]) + "</option>";
+      h += "</select></label>";
+    }
+    if (AF_THICK.length || afCount(BOOKS, function (x) { return afSize(x) > 0; }) > 0) {
+      h += '<label>Jumlah ' + unit + ' minimal<input id="afMin" type="number" inputmode="numeric" min="0" placeholder="mis. 50" autocomplete="off"></label>';
+      h += '<label>Jumlah ' + unit + ' maksimal<input id="afMax" type="number" inputmode="numeric" min="0" placeholder="mis. 300" autocomplete="off"></label>';
+    }
+    h += '<label>Penulis<input id="afAuthor" type="search" placeholder="Nama penulis…" autocomplete="off"></label>';
+    if ((S.tags || []).length >= 0 && AF_TAGS.length > 1) {
+      h += '<label>Gabungkan tag<select id="afMatch"><option value="all">Semua tag terpilih (DAN)</option><option value="any">Salah satu tag (ATAU)</option></select></label>';
+    }
+    h += "</div>";
+    if (AF_TAGS.length > 1) {
+      h += '<div class="af-tagbox"><div class="af-tagtools"><label class="af-taglab" for="afTagQ">Pilih beberapa tag</label><input id="afTagQ" type="search" placeholder="Cari tag…" autocomplete="off"></div>' +
+        '<div class="af-tagopts" id="afTagOpts" role="group" aria-label="Pilih tag yang harus ada"></div><p class="af-tagmore" id="afTagMore"></p></div>';
+    }
+    h += '<div class="af-end"><span class="af-note" id="afNote"></span><button type="button" class="af-reset" id="afReset">Reset filter</button></div></details>';
+    return h;
+  }
+  function afThickHtml() {
+    if (!AF_THICK.length) return "";
+    var h = '<div class="af-thick"><label for="afThick">Ketebalan</label><select id="afThick"><option value="">Semua ketebalan</option>';
+    for (var i = 0; i < AF_THICK.length; i++) h += '<option value="' + AF_THICK[i][0] + '">' + esc(AF_THICK[i][1]) + "</option>";
+    return h + "</select></div>";
+  }
+  function afSummaryHtml() { return '<div class="af-sum" id="afSum" hidden></div>'; }
+  function afRenderTagOpts() {
+    var box = document.getElementById("afTagOpts");
+    if (!box) return;
+    var q = String(S.tagq || "").trim().toLowerCase(), sel = S.tags || [];
+    var list = AF_TAGS.map(function (t) { return t[0]; });
+    list.sort(function (a, b) { return (sel.indexOf(b) >= 0) - (sel.indexOf(a) >= 0); });
+    if (q) list = list.filter(function (t) { return sel.indexOf(t) >= 0 || t.toLowerCase().indexOf(q) >= 0; });
+    var limit = q ? 80 : 48;
+    var base = afBase("tags"), cnt = {};
+    for (var k = 0; k < base.length; k++) {
+      var bb = base[k], seen = {}, all = (bb.tg || []).concat(bb.gt || []).concat(bb.g ? [bb.g] : []);
+      for (var j = 0; j < all.length; j++) { var t = String(all[j] || "").trim(); if (!t || seen[t]) continue; seen[t] = 1; cnt[t] = (cnt[t] || 0) + 1; }
+    }
+    box.innerHTML = list.slice(0, limit).map(function (t) {
+      var on = sel.indexOf(t) >= 0;
+      return '<button type="button" class="af-topt' + (on ? " on" : "") + '" data-itag="' + esc(t) + '" aria-pressed="' + (on ? "true" : "false") + '">' + (on ? "✓ " : "") + esc(t) + ' <small>' + fmt(cnt[t] || 0) + "</small></button>";
+    }).join("") || '<p class="af-tagmore">Tidak ada tag yang cocok.</p>';
+    var more = document.getElementById("afTagMore");
+    if (more) more.textContent = list.length > limit ? "Menampilkan " + limit + " dari " + fmt(list.length) + " tag. Ketik di kotak cari tag untuk menemukan lainnya." : "";
+  }
+  function afSetChip(btn, on, n) {
+    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
+    var sm = btn.querySelector(".af-n");
+    if (sm && n != null) sm.textContent = "· " + fmt(n);
+  }
+  function afRelabel(sel, base, fn) {
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var o = sel.options[i], lab = o.textContent.replace(/ \([0-9.]+\)$/, "");
+      o.textContent = lab + " (" + fmt(fn(o.value, base)) + ")";
+    }
+  }
+  function afActive() {
+    var a = [];
+    if (S.q.trim()) a.push(["q", "Cari: " + S.q.trim()]);
+    if (S.f === "fav") a.push(["f", "★ Favorit"]);
+    if (S.f === "qw") a.push(["f", "⚡ Transmigrasi Cepat"]);
+    if (S.f && S.f.indexOf("st:") === 0) a.push(["f", S.f.slice(3)]);
+    if (S.pick) a.push(["pick", S.pick]);
+    if (S.status) a.push(["status", "Status: " + S.status]);
+    if (S.genre) a.push(["genre", "Genre: " + S.genre]);
+    var sel = S.tags || [];
+    for (var i = 0; i < sel.length; i++) a.push(["tag:" + sel[i], "#" + sel[i]]);
+    if (S.tag && sel.indexOf(S.tag) < 0) a.push(["stag", "#" + S.tag]);
+    if (sel.length > 1) a.push(["", S.match === "any" ? "Tag: salah satu (ATAU)" : "Tag: semua (DAN)", true]);
+    var ex = exTerms();
+    for (var e = 0; e < ex.length; e++) a.push(["", "Tanpa: " + ex[e], true]);
+    if (S.thick) {
+      for (var k = 0; k < AF_THICK.length; k++) if (AF_THICK[k][0] === S.thick) a.push(["thick", "Ketebalan " + AF_THICK[k][1]]);
+    }
+    var unit = afUnitWord();
+    if (!isNaN(afNum(S.pmin))) a.push(["pmin", "≥ " + fmt(afNum(S.pmin)) + " " + unit]);
+    if (!isNaN(afNum(S.pmax))) a.push(["pmax", "≤ " + fmt(afNum(S.pmax)) + " " + unit]);
+    if (String(S.author || "").trim()) a.push(["author", "Penulis: " + S.author.trim()]);
+    return a;
+  }
+  function afSync() {
+    var i, btns;
+    /* Saring */
+    var fb = afBase("f");
+    btns = app.querySelectorAll("[data-f]");
+    for (i = 0; i < btns.length; i++) {
+      var fv = btns[i].getAttribute("data-f");
+      var n = fv === "all" ? fb.length : fv === "fav" ? afCount(fb, function (b) { return b.f; }) : fv === "qw" ? afCount(fb, function (b) { return b.q; }) : afCount(fb, function (b) { return b.s === fv.slice(3); });
+      btns[i].classList.toggle("on", S.f === fv);
+      var lab = btns[i].getAttribute("data-lab");
+      if (!lab) { lab = btns[i].textContent.replace(/ · [0-9.]+$/, ""); btns[i].setAttribute("data-lab", lab); }
+      btns[i].textContent = lab + " · " + fmt(n);
+    }
+    /* Genre */
+    var gb = afBase("genre");
+    btns = app.querySelectorAll("[data-genre]");
+    for (i = 0; i < btns.length; i++) {
+      var gv = btns[i].getAttribute("data-genre");
+      afSetChip(btns[i], (S.genre || "") === gv, gv ? afCount(gb, function (b) { return b.g === gv; }) : gb.length);
+    }
+    var gs = document.getElementById("afGenre");
+    if (gs) { gs.value = S.genre || ""; afRelabel(gs, gb, function (v, base) { return v ? afCount(base, function (b) { return b.g === v; }) : base.length; }); }
+    /* Tag */
+    var tb = afBase("tags"), sel = S.tags || [];
+    btns = app.querySelectorAll("[data-itag]");
+    for (i = 0; i < btns.length; i++) {
+      if (btns[i].classList.contains("af-topt")) continue;
+      var tv = btns[i].getAttribute("data-itag");
+      if (!tv) afSetChip(btns[i], !sel.length, tb.length);
+      else afSetChip(btns[i], sel.indexOf(tv) >= 0, afCount(tb, function (b) { return afHasTag(b, tv); }));
+    }
+    afRenderTagOpts();
+    /* Status */
+    var ss = document.getElementById("afStatus");
+    if (ss) { var sb = afBase("status"); ss.value = S.status || ""; afRelabel(ss, sb, function (v, base) { return v ? afCount(base, function (b) { return b.s === v; }) : base.length; }); }
+    /* Ketebalan */
+    var th = document.getElementById("afThick");
+    if (th) { var hb = afBase("thick"); th.value = S.thick || ""; afRelabel(th, hb, function (v, base) { return v ? afCount(base, function (b) { return afThickOk(b, v); }) : base.length; }); }
+    var mt = document.getElementById("afMatch");
+    if (mt) mt.value = S.match || "all";
+    /* ringkasan */
+    var act = afActive();
+    var advN = (S.genre ? 1 : 0) + (S.status ? 1 : 0) + sel.length + (!isNaN(afNum(S.pmin)) ? 1 : 0) + (!isNaN(afNum(S.pmax)) ? 1 : 0) + (String(S.author || "").trim() ? 1 : 0);
+    var an = document.getElementById("afAdvN");
+    if (an) an.textContent = advN ? "(" + advN + " aktif)" : "";
+    var note = document.getElementById("afNote");
+    if (note) note.textContent = fmt(VIEW.length) + " judul cocok dari " + fmt(BOOKS.length);
+    var sum = document.getElementById("afSum");
+    if (sum) {
+      var real = act.filter(function (x) { return x[0]; });
+      if (!act.length) { sum.hidden = true; sum.innerHTML = ""; }
+      else {
+        sum.hidden = false;
+        sum.innerHTML = '<span class="af-sumlab">Filter aktif:</span>' + act.map(function (x) {
+          return x[0] ? '<button type="button" class="af-spill" data-rmf="' + esc(x[0]) + '" aria-label="Hapus filter ' + esc(x[1]) + '">' + esc(x[1]) + " ✕</button>" : '<span class="af-spill info">' + esc(x[1]) + "</span>";
+        }).join("") + (real.length || act.length ? '<button type="button" class="af-spill af-clearall" data-rmf="all">Reset semua</button>' : "");
+      }
+    }
+  }
+  function afToggleTag(t) {
+    if (!t) { S.tags = []; return; }
+    var i = S.tags.indexOf(t);
+    if (i >= 0) S.tags.splice(i, 1); else S.tags.push(t);
+    if (S.tag === t && i >= 0) S.tag = "";
+  }
+  function afClearOne(k) {
+    if (k === "all") {
+      S.q = ""; S.f = "all"; S.tag = ""; S.ex = []; S.exq = ""; if ("pick" in S) S.pick = "";
+      afInit();
+      var q = document.getElementById("q"); if (q) q.value = "";
+      var ei = document.getElementById("exq"); if (ei) ei.value = "";
+    } else if (k === "q") { S.q = ""; var q2 = document.getElementById("q"); if (q2) q2.value = ""; }
+    else if (k === "f") S.f = "all";
+    else if (k === "pick") S.pick = "";
+    else if (k === "stag") S.tag = "";
+    else if (k.indexOf("tag:") === 0) { var t = k.slice(4); S.tags = S.tags.filter(function (x) { return x !== t; }); if (S.tag === t) S.tag = ""; }
+    else if (k in S) S[k] = "";
+    ["afMin", "afMax", "afAuthor", "afTagQ"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (id === "afMin") el.value = S.pmin; if (id === "afMax") el.value = S.pmax; if (id === "afAuthor") el.value = S.author; if (id === "afTagQ") el.value = S.tagq;
+    });
+  }
+  function afClick(el) {
+    var g = el.getAttribute("data-genre");
+    if (g != null) { S.genre = (S.genre === g) ? "" : g; S.page = 1; renderList(false); return true; }
+    var t = el.getAttribute("data-itag");
+    if (t != null) { afToggleTag(t); S.page = 1; renderList(false); return true; }
+    var rf = el.getAttribute("data-rmf");
+    if (rf != null) { afClearOne(rf); S.page = 1; renderList(false); return true; }
+    if (el.id === "afReset") { afClearOne("all"); S.page = 1; renderList(false); return true; }
+    return false;
+  }
+  function afBind() {
+    var t1 = null;
+    function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+    on("afGenre", "change", function (e) { S.genre = e.target.value; S.page = 1; renderList(false); });
+    on("afStatus", "change", function (e) { S.status = e.target.value; S.page = 1; renderList(false); });
+    on("afMatch", "change", function (e) { S.match = e.target.value; S.page = 1; renderList(false); });
+    on("afThick", "change", function (e) { S.thick = e.target.value; S.page = 1; renderList(false); });
+    on("afMin", "input", function (e) { S.pmin = e.target.value; clearTimeout(t1); t1 = setTimeout(function () { S.page = 1; renderList(false); }, 200); });
+    on("afMax", "input", function (e) { S.pmax = e.target.value; clearTimeout(t1); t1 = setTimeout(function () { S.page = 1; renderList(false); }, 200); });
+    on("afAuthor", "input", function (e) { S.author = e.target.value; clearTimeout(t1); t1 = setTimeout(function () { S.page = 1; renderList(false); }, 200); });
+    on("afTagQ", "input", function (e) { S.tagq = e.target.value; afRenderTagOpts(); });
+  }
   var EX_HIDDEN = 0;
   function filtered() {
     var q = S.q.trim().toLowerCase();
@@ -127,6 +460,7 @@
       if (S.f === "qw" && !b.q) return false;
       if (S.tag && b.tg.indexOf(S.tag) < 0) return false;
       if (q && b._blob.indexOf(q) < 0) return false;
+      if (!afPass(b, "ex")) return false;
       return true;
     });
     var terms = exTerms();
@@ -219,16 +553,21 @@
       '<button type="button" class="gy-chip on" data-f="all">Semua · ' + fmt(BOOKS.length) + "</button>";
     if (hasFav) h += '<button type="button" class="gy-chip" data-f="fav">★ Favorit</button>';
     if (hasQw) h += '<button type="button" class="gy-chip" data-f="qw">⚡ Transmigrasi Cepat</button>';
+    for (var si = 0; si < AF_STATUS.length; si++) h += '<button type="button" class="gy-chip" data-f="st:' + esc(AF_STATUS[si][0]) + '">' + esc(AF_STATUS[si][0]) + "</button>";
     h += '</div></div><div class="gy-frow"><span class="gy-flabel">Urutan</span><div class="gy-chips">';
     var sorts = [["populer", "Terpopuler"], ["panjang", "Terpanjang"], ["pendek", "Terpendek"], ["acak", "🎲 Acak Urutan"], ["judul", "Judul A–Z"]];
     for (var i = 0; i < sorts.length; i++) h += '<button type="button" class="gy-chip' + (S.sort === sorts[i][0] ? " on" : "") + '" data-s="' + sorts[i][0] + '">' + sorts[i][1] + "</button>";
     h += "</div></div></div>";
+    h += afBarsHtml();
     h += exBarHtml();
+    h += afAdvHtml();
+    h += afThickHtml();
     h += '<div class="kc-row"><button type="button" class="kc-btn" id="kc">🎲 Kocok Sampul Global</button><span class="kc-note" id="kcn">Pilih 1 buku acak dari daftar yang sedang tampil</span></div>';
     h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
-    h += '<div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
+    h += '<div class="af-sum" id="afSum" hidden></div><div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
     app.innerHTML = h;
     bind();
+    afBind();
   }
 
   function renderList(scroll) {
@@ -245,6 +584,7 @@
     var kb = document.getElementById("kc"), kn = document.getElementById("kcn");
     if (kb) { kb.disabled = !VIEW.length; kn.textContent = VIEW.length ? (VIEW.length === 1 ? "Hanya 1 judul cocok — langsung dibuka" : "Pilih 1 buku acak dari " + fmt(VIEW.length) + " judul yang tampil") : "Tidak ada judul untuk dikocok — hapus pencarian atau filter dulu"; }
     syncEx();
+    afSync();
     var at = document.getElementById("at");
     if (S.tag) { at.hidden = false; at.innerHTML = 'Tag aktif: <button type="button" id="atx">#' + esc(S.tag) + " ✕</button>"; }
     else { at.hidden = true; at.innerHTML = ""; }
@@ -415,7 +755,7 @@
       var cs = cmodal.querySelectorAll("[data-sv]"); for (var i = 0; i < cs.length; i++) cs[i].classList.toggle("on", cs[i] === el); return;
     }
     var tag = el.getAttribute("data-tag");
-    if (tag && m === modal) { S.tag = tag; S.page = 1; closeModal(modal); renderList(true); }
+    if (tag && m === modal) { if (S.tags.indexOf(tag) < 0) S.tags.push(tag); S.page = 1; closeModal(modal); renderList(true); }
   }
   modal.addEventListener("click", function (ev) { onShared(ev, modal); });
   cmodal.addEventListener("click", function (ev) { onShared(ev, cmodal); });
@@ -435,6 +775,7 @@
       var el = ev.target.closest("button");
       if (!el) return;
       if (el.id === "kc") { kocok(); return; }
+      if (afClick(el)) return;
       if (el.id === "exToggle") {
         var body = document.getElementById("exBody"), open = el.getAttribute("aria-expanded") !== "true";
         el.setAttribute("aria-expanded", open ? "true" : "false"); if (body) body.hidden = !open; return;
@@ -512,6 +853,8 @@
     S = { q: "", f: "all", sort: JJ ? "asli" : "populer", tag: "", page: 1, seed: 7, ex: [], exq: "" };
     if (name) SHELF.name = name;
     BOOKS = prep(list);
+    afInit();
+    afPrepare();
     renderShell();
     renderList(false);
   }
