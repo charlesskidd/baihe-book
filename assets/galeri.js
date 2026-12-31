@@ -11,6 +11,18 @@
     ["var(--cover-1)", "var(--cover-1-end)"], ["var(--cover-2)", "var(--cover-2-end)"], ["var(--cover-3)", "var(--cover-3-end)"], ["var(--cover-4)", "var(--cover-4-end)"], ["var(--cover-5)", "var(--cover-5-end)"],
     ["var(--cover-6)", "var(--cover-6-end)"], ["var(--cover-7)", "var(--cover-7-end)"], ["var(--cover-8)", "var(--cover-8-end)"], ["var(--cover-9)", "var(--cover-9-end)"], ["var(--cover-10)", "var(--cover-10-end)"]
   ];
+  function synHTML(t) {
+    t = String(t || "").replace(/\r/g, "").trim();
+    var parts = t.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length <= 1 && t.length > 320) {
+      var sents = t.match(/[^.!?…]+[.!?…]+["”’)]*\s*|[^.!?…]+$/g) || [t], cur = "";
+      parts = [];
+      sents.forEach(function (s) { cur += s; if (cur.length >= 260) { parts.push(cur.trim()); cur = ""; } });
+      cur = cur.trim();
+      if (cur) { if (parts.length && cur.length < 80) parts[parts.length - 1] += " " + cur; else parts.push(cur); }
+    }
+    return parts.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -682,7 +694,7 @@
       for (var i = 0; i < b.tg.length; i++) h += '<button type="button" class="gy-tag' + (S.tag === b.tg[i] ? " on" : "") + '" data-tag="' + esc(b.tg[i]) + '">#' + esc(b.tg[i]) + "</button>";
       h += "</div>";
     }
-    h += '<h3 class="md-sh">Sinopsis</h3><p class="md-syn">' + (b.sy ? esc(b.sy) : "Sinopsis belum tersedia.") + "</p>";
+    h += '<h3 class="md-sh">Sinopsis</h3><div class="md-syn">' + (b.sy ? synHTML(b.sy) : "<p>Sinopsis belum tersedia.</p>") + "</div>";
     h += '<div class="md-actions">';
     if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a>' +
       '<button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
