@@ -279,3 +279,7 @@
 .md-actions .gy-btn.md-kembaran{flex:1 1 100%;box-sizing:border-box;background:var(--p-tint,#f4edf0);color:var(--p-primary,#82304a);border-color:var(--p-primary,#82304a);text-align:center;text-decoration:none}
 .md-actions .gy-btn.md-kembaran:hover{background:var(--p-primary,#82304a);color:var(--p-on-primary,#fff)}
 .md-actions .gy-btn.md-kembaran:focus-visible{outline:2px solid var(--p-primary-dark,#582132);outline-offset:2px}
+
+.md-a{overflow-wrap:anywhere;line-height:1.7}
+.md-a .md-atlas{display:inline-block;margin-left:0;color:var(--p-primary,#82304a);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.md-a .md-atlas:focus-visible{outline:2px solid var(--p-primary,#82304a);outline-offset:2px}

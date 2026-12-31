@@ -639,12 +639,29 @@
     }
     return '<a class="gy-btn alt md-kembaran" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">Cari Kembaran ↗</a>';
   }
+
+  function atlasAuthorQuery(raw) {
+    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!s || /^(tidak tercatat|penulis tidak tercatat|penulis tidak diketahui|anonim|unknown|-|—)$/i.test(s)) return "";
+    var m = s.match(/[（(]([^()（）]*[\u3400-\u9fff][^()（）]*)[)）]/);
+    if (m) return m[1].replace(/\s+/g, "");
+    var dup = s.match(/^(.*?)\s*[（(]([^()（）]+)[)）]\s*$/);
+    if (dup && dup[1].toLowerCase() === dup[2].toLowerCase()) return dup[1].trim();
+    return s;
+  }
+
+  function atlasAuthorLink(b) {
+    var q = atlasAuthorQuery(b.a);
+    if (!q) return "";
+    return ' <a class="md-atlas" href="https://charlesskidd.github.io/baihe-gacha/penulis.html?q=' +
+      encodeURIComponent(q) + '&amp;exact=1" target="_blank" rel="noopener noreferrer">Atlas Penulis ↗</a>';
+  }
   function openBook(b, fromKocok) {
     current = b;
     var c = colorOf(b);
     var h = '<div class="md-head"><div class="md-mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span>' + esc((b.t || "").slice(0, 2)) + "</span></div><div class=\"md-hx\">" +
       '<h2 class="md-t" id="mdT">' + esc(b.t) + "</h2>" + (b.o ? '<div class="md-o">' + esc(b.o) + "</div>" : "") +
-      '<div class="md-a">Penulis: <b>' + esc(b.a) + "</b></div></div></div>";
+      '<div class="md-a">Penulis: <b>' + esc(b.a) + "</b>" + atlasAuthorLink(b) + "</div></div></div>";
     h += '<div class="md-badges">';
     if (JJ) h += '<span class="gy-b md-jj">JJWXC</span>';
     if (b.f) h += '<span class="gy-b md-fav">★ Favorit Baihe Link · Sudah Dibaca</span>';
