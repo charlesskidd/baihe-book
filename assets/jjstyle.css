@@ -136,3 +136,10 @@ footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-rule{background:var(--p-tint)!important
 #alist .au-tag{max-width:100%;box-sizing:border-box;padding:3px 9px;border-radius:999px;background:var(--p-tint);color:var(--p-primary);font-size:12px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 #alist .au>.gy-go{flex:none;color:var(--p-primary);font-size:24px;line-height:1}
 @media(min-width:700px){#alist .au{padding:18px 20px}}
+
+/* Kolom pencarian di HP */
+.bb-search input,#q.gy-input{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.bb-search input::placeholder,#q.gy-input::placeholder{text-overflow:ellipsis}
+@media(max-width:430px){
+ .bb-search input{padding-left:6px;padding-right:3px}
+}

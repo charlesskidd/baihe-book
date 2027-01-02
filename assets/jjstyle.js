@@ -51,7 +51,7 @@
     var nav = tabs.map(function (t) { return '<a href="' + pre + t[1] + '"' + (t[0] === cur ? ' aria-current="page"' : "") + (t[0] === "rak" ? ' id="bb-tab-rak"' : "") + '>' + t[2] + '</a>'; }).join("");
     var moon = '<svg class="bb-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
     var sun = '<svg class="bb-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-    var ph = cur === "rak" ? "Cari nama rak…" : cur === "penulis" ? "Cari penulis…" : "Cari judul, penulis…";
+    var ph = cur === "rak" ? "Cari rak…" : cur === "penulis" ? "Cari penulis…" : cur === "galeri" ? "Cari judul…" : "Cari judul, penulis…";
     var el = document.createElement("header");
     el.className = "bb-top";
     el.innerHTML = '<div class="bb-top-in">' +

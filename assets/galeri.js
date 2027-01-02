@@ -579,7 +579,7 @@
   function renderShell() {
     var hasFav = BOOKS.some(function (b) { return b.f; }), hasQw = BOOKS.some(function (b) { return b.q; });
     var h = '<div class="gy-search"><div class="gy-searchbox"><span class="gy-ico">⌕</span>' +
-      '<input class="gy-input" id="q" type="search" placeholder="Cari judul, judul Mandarin, penulis, tag, atau isi sinopsis…" autocomplete="off">' +
+      '<input class="gy-input" id="q" type="search" placeholder="Cari judul…" autocomplete="off">' +
       '<button type="button" class="gy-clear" id="qx">Hapus</button></div></div>';
     h += '<p class="gy-note gl-synnote" id="synnote"></p>';
     h += '<div class="gy-filters"><div class="gy-frow"><span class="gy-flabel">Saring</span><div class="gy-chips">' +
