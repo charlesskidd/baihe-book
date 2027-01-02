@@ -26,12 +26,12 @@
   function bookURL(b) {
     var u = String(b.u || "");
     var m = /jjwxc\.net\/(?:book2\/|onebook\.php\?novelid=)(\d+)/i.exec(u);
-    return m ? "https://m.jjwxc.net/book2/" + m[1] + "/1" : u;
+    return m ? "https://m.jjwxc.net/book2/" + m[1] : u;
   }
   function bookTwo(b) {
     if (!b.u) return "";
     var u = esc(bookURL(b));
-    return '<a class="gy-btn" href="' + u + '" target="_blank" rel="noopener noreferrer">Baca</a>' +
+    return '<a class="gy-btn" href="' + u + '" target="_blank" rel="noopener noreferrer">' + (/jjwxc\.net/i.test(String(u)) ? "Baca di JJWXC" : (/52shuku\.net/i.test(String(u)) ? "Baca di 52shuku" : "Baca")) + '</a>' +
       '<button type="button" class="gy-btn alt" data-book-copy="' + u + '">Salin Tautan</button>';
   }
   var bookStyle = document.createElement("style");
