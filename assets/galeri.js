@@ -23,6 +23,27 @@
     }
     return parts.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
   }
+  function bookURL(b) {
+    var u = String(b.u || "");
+    var m = /jjwxc\.net\/(?:book2\/|onebook\.php\?novelid=)(\d+)/i.exec(u);
+    return m ? "https://m.jjwxc.net/book2/" + m[1] + "/1" : u;
+  }
+  function bookTwo(b) {
+    if (!b.u) return "";
+    var u = esc(bookURL(b));
+    return '<a class="gy-btn" href="' + u + '" target="_blank" rel="noopener noreferrer">Baca</a>' +
+      '<button type="button" class="gy-btn alt" data-book-copy="' + u + '">Salin Tautan</button>';
+  }
+  var bookStyle = document.createElement("style");
+  bookStyle.textContent = ".book-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px;width:100%;box-sizing:border-box}.book-two .gy-btn{display:flex;align-items:center;justify-content:center;min-width:0;box-sizing:border-box;padding:6px 3px;font-size:12px;line-height:1.25;text-align:center;white-space:normal;border-radius:8px;min-height:36px}.md-actions.book-two,.md-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.md-actions .gy-btn{font-size:14px;white-space:nowrap}.md .gy-tags span.gy-tag{display:inline-block}";
+  document.head.appendChild(bookStyle);
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest("[data-book-copy]");
+    if (!btn) return;
+    ev.preventDefault(); ev.stopPropagation();
+    copyText(btn.getAttribute("data-book-copy"));
+  });
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -88,7 +109,7 @@
     try { var a = JSON.parse(localStorage.getItem(CMP_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.id; }).slice(0, 2) : []; }
     catch (e) { return []; }
   }
-  var CMP = loadCmp();
+  var CMP = [];
   function saveCmp() { try { localStorage.setItem(CMP_KEY, JSON.stringify(CMP)); } catch (e) {} }
   function inCmp(id) { for (var i = 0; i < CMP.length; i++) if (CMP[i].id === id) return true; return false; }
   function snap(b) {
@@ -506,8 +527,8 @@
       '<span class="bk-bot"><span class="bk-a">' + esc(b.a) + '</span><span class="bk-rule"></span>' +
       '<span class="bk-foot"><span class="bk-pg">' + (size ? esc(size) : "Sinopsis ›") + "</span></span></span>" +
       "</button>" +
-      '<button type="button" class="bk-cmp' + (sel ? " on" : "") + '" data-c="' + k + '" aria-pressed="' + (sel ? "true" : "false") + '" title="Bandingkan">' + (sel ? "✓ Dipilih" : "⇄ Banding") + "</button>" +
-      "</div>";
+      (b.u ? '<div class="book-two">' + bookTwo(b) + "</div>" : "") +
+       "</div>";
   }
 
   function topTags() {
@@ -575,7 +596,6 @@
     h += afAdvHtml();
     h += afThickHtml();
     h += '<div class="kc-row"><button type="button" class="kc-btn" id="kc">🎲 Kocok Sampul Global</button><span class="kc-note" id="kcn">Pilih 1 buku acak dari daftar yang sedang tampil</span></div>';
-    h += '<p class="gy-note bk-tip">Tip: ketuk <b>⇄ Banding</b> di sampul untuk memilih 2 buku lalu membandingkannya berdampingan — bisa dari rak yang berbeda.</p>';
     h += '<div class="af-sum" id="afSum" hidden></div><div class="gy-activetag" id="at" hidden></div><p class="gy-count" id="cnt"></p><div class="bk-grid" id="grid"></div><div class="gy-pager" id="pager"></div>';
     app.innerHTML = h;
     bind();
@@ -629,51 +649,12 @@
     else if (CMP.length === 1 && !sel) h += '<p class="md-cmpnote">Buku 1 sudah dipilih: <b>' + esc(CMP[0].t) + "</b>. Pilih judul ini sebagai buku ke-2.</p>";
     return h;
   }
-  var KEMBARAN_CUSTOM = new Set(["r12-37-midsummer-murder","jj-jjwxc-abo-futuristik-1","jj-jjwxc-abo-futuristik-14","jj-jjwxc-abo-scifi-5","jj-jjwxc-abo-scifi-14","jj-jjwxc-misteri-infinite-10","jj-jjwxc-modern-kampus-21","jj-jjwxc-kampus-masa-muda-12","jj-jjwxc-misteri-infinite-6","jj-7128720","jj-3275326","jj-4898379","jj-4024346","jj-jjwxc-misteri-infinite-9","jj-jjwxc-horor-misteri-6","jj-5779855","jj-jjwxc-minguo-historis-2","jj-jjwxc-xianxia-mitos-7","jj-jjwxc-horor-misteri-3","jj-4122970","jj-jjwxc-misteri-infinite-8","jj-8804127","jj-jjwxc-misteri-infinite-4","jj-6069829","jj-5810972","jj-jjwxc-minguo-historis-19","jj-2390512","jj-jjwxc-urban-kerja-14","jj-2622004","jj-7982950"]);
-  function kembaranButton(b) {
-    var id = String(b.id == null ? "" : b.id);
-    var url = String(b.u || "");
-    var jj = /(?:^|\/|\.)jjwxc\.net\/(?:book2\/|onebook\.php\?novelid=)(\d+)/i.exec(url);
-    var target = "";
-    if (id.indexOf("jj-") === 0 || jj) {
-      var numeric = /^jj-(\d+)$/.exec(id);
-      if (numeric) target = "jj:" + encodeURIComponent(numeric[1]);
-      else if (jj) target = "jj:" + jj[1];
-    } else if (id) {
-      target = "52:" + encodeURIComponent(id);
-    }
-    if (!target) return "";
-    var href = "https://charlesskidd.github.io/baihe-gacha/kembaran.html?id=" + target;
-    if (KEMBARAN_CUSTOM.has(id)) {
-      var tags = (b.tg || []).concat(b.gt || []).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
-      var text = [tags.join(", "), b.g || "", String(b.sy || "").slice(0, 600)].filter(Boolean).join(". ");
-      href += "&custom=" + encodeURIComponent(text || b.t || "");
-    }
-    return '<a class="gy-btn alt md-kembaran" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">Cari Kembaran ↗</a>';
-  }
-
-  function atlasAuthorQuery(raw) {
-    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
-    if (!s || /^(tidak tercatat|penulis tidak tercatat|penulis tidak diketahui|anonim|unknown|-|—)$/i.test(s)) return "";
-    var m = s.match(/[（(]([^()（）]*[\u3400-\u9fff][^()（）]*)[)）]/);
-    if (m) return m[1].replace(/\s+/g, "");
-    var dup = s.match(/^(.*?)\s*[（(]([^()（）]+)[)）]\s*$/);
-    if (dup && dup[1].toLowerCase() === dup[2].toLowerCase()) return dup[1].trim();
-    return s;
-  }
-
-  function atlasAuthorLink(b) {
-    var q = atlasAuthorQuery(b.a);
-    if (!q) return "";
-    return ' <a class="md-atlas" href="https://charlesskidd.github.io/baihe-gacha/penulis.html?q=' +
-      encodeURIComponent(q) + '&amp;exact=1" target="_blank" rel="noopener noreferrer">Atlas Penulis ↗</a>';
-  }
   function openBook(b, fromKocok) {
     current = b;
     var c = colorOf(b);
     var h = '<div class="md-head"><div class="md-mini" style="--c1:' + c[0] + ";--c2:" + c[1] + '"><span>' + esc((b.t || "").slice(0, 2)) + "</span></div><div class=\"md-hx\">" +
       '<h2 class="md-t" id="mdT">' + esc(b.t) + "</h2>" + (b.o ? '<div class="md-o">' + esc(b.o) + "</div>" : "") +
-      '<div class="md-a">Penulis: <b>' + esc(b.a) + "</b>" + atlasAuthorLink(b) + "</div></div></div>";
+      '<div class="md-a">Penulis: <b>' + esc(b.a) + "</b>" + "</div></div></div>";
     h += '<div class="md-badges">';
     if (JJ) h += '<span class="gy-b md-jj">JJWXC</span>';
     if (b.f) h += '<span class="gy-b md-fav">★ Favorit Baihe Link · Sudah Dibaca</span>';
@@ -691,17 +672,12 @@
     if (meta.length) h += '<div class="md-meta">' + meta.join(" · ") + "</div>";
     if (b.tg.length) {
       h += '<div class="gy-tags">';
-      for (var i = 0; i < b.tg.length; i++) h += '<button type="button" class="gy-tag' + (S.tag === b.tg[i] ? " on" : "") + '" data-tag="' + esc(b.tg[i]) + '">#' + esc(b.tg[i]) + "</button>";
+      for (var i = 0; i < b.tg.length; i++) h += '<span class="gy-tag">#' + esc(b.tg[i]) + "</span>";
       h += "</div>";
     }
     h += '<h3 class="md-sh">Sinopsis</h3><div class="md-syn">' + (b.sy ? synHTML(b.sy) : "<p>Sinopsis belum tersedia.</p>") + "</div>";
-    h += '<div class="md-actions">';
-    if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a>' +
-      '<button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
-    h += kembaranButton(b);
-    if (fromKocok && VIEW.length > 1) h += '<button type="button" class="gy-btn alt kc-again" data-kocok="1">🎲 Kocok Lagi</button>';
-    h += '<div class="md-cmpbox" id="mdCmp">' + cmpActions(b) + "</div></div>";
-    document.getElementById("mdB").innerHTML = h;
+    if (b.u) h += '<div class="md-actions">' + bookTwo(b) + "</div>";
+     document.getElementById("mdB").innerHTML = h;
     lastFocus = document.activeElement;
     modal.hidden = false; lock();
     document.getElementById("mdB").scrollTop = 0;
@@ -738,8 +714,8 @@
     function tags(b) { return b.tg && b.tg.length ? '<div class="cm-tags">' + b.tg.map(function (t) { return '<span class="cm-tag">#' + esc(t) + "</span>"; }).join("") + "</div>" : '<span class="cm-none">—</span>'; }
     function acts(b, n) {
       var h = '<div class="cm-acts">';
-      if (b.u) h += '<a class="gy-btn" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Buka Tautan ↗</a><button type="button" class="gy-btn alt" data-copy="' + esc(b.u) + '">Salin Tautan</button>';
-      h += '<button type="button" class="gy-btn alt cm-rm" data-rm="' + n + '">Lepas</button></div>';
+      if (b.u) h += bookTwo(b);
+      h += '</div>';
       return h;
     }
     var h = '<h2 class="cm-title" id="cmT">Bandingkan 2 Buku Berdampingan</h2>';
@@ -782,7 +758,7 @@
   }
 
   function copyText(text) {
-    function done(ok) { showToast(ok ? "Tautan tersalin ✓" : "Gagal menyalin tautan"); }
+    function done(ok) { showToast(ok ? "Tautan disalin" : "Gagal menyalin tautan"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
     else done(fallback(text));
   }
