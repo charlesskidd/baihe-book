@@ -1,0 +1,101 @@
+/* Baihe Book — gaya Baihe JJWXC dengan warna marun */
+:root,html[data-theme="light"]{
+  color-scheme:light;
+  --p-primary:#82304a;--p-primary-dark:#582132;
+  --p-tint:#f4edf0;--p-tint-2:#fbf8f9;
+  --p-bg:#fbf8f9;--p-surface:#ffffff;--p-border:#eadde2;
+  --p-text:#2b2226;--p-muted:#6b5d63;
+  --bb-line:#eadde2;--bb-hero1:#fbeef2;--bb-hero2:#ffffff;--bb-heroB:#ecd3dc;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --p-primary:#e08aa6;--p-primary-dark:#f6dfe7;
+  --p-tint:#33242b;--p-tint-2:#241b1f;
+  --p-bg:#171214;--p-surface:#211a1d;--p-border:#3d2f35;
+  --p-text:#f3e9ed;--p-muted:#c2b0b7;
+  --p-on-primary:#2a0f19;
+  --p-shadow-rgb:0,0,0;--p-surface-rgb:33,26,29;
+  --bb-line:#3d2f35;--bb-hero1:#2c1c23;--bb-hero2:#211a1d;--bb-heroB:#4a333c;
+}
+html,body{background:var(--p-bg)}
+.gy-root{background:var(--p-bg);color:var(--p-text)}
+:focus-visible{outline:2px solid var(--p-primary);outline-offset:2px}
+
+/* Header ala Baihe JJWXC */
+.bb-top{position:sticky;top:0;z-index:40;background:var(--p-surface);border-bottom:1px solid var(--bb-line);opacity:1;isolation:isolate}
+.bb-top-in{max-width:760px;margin:0 auto;padding:10px 14px 8px;display:flex;align-items:center;gap:8px}
+body.gy-shelf .bb-top-in,body.gy-shelf .bb-nav{max-width:1080px}
+.bb-brand{display:inline-flex;align-items:center;gap:7px;flex:none;color:var(--p-text);text-decoration:none;font-size:17px;font-weight:750;letter-spacing:-.03em;white-space:nowrap}
+.bb-logo{display:inline-grid;place-items:center;width:33px;height:33px;border-radius:9px 9px 9px 3px;background:var(--p-primary);flex:none;overflow:hidden}
+html[data-theme="dark"] .bb-logo{background:#82304a}
+.bb-logo img{display:block;width:33px;height:33px}
+.bb-brand em{font-style:normal;color:var(--p-primary)}
+.bb-search{display:flex;flex:1;min-width:0;align-items:center;border:1px solid var(--bb-line);background:var(--p-surface);border-radius:10px;padding:2px}
+.bb-search:focus-within{border-color:var(--p-primary);box-shadow:0 0 0 3px rgba(130,48,74,.14)}
+.bb-search input{border:0;outline:0;background:transparent;min-width:0;width:100%;padding:7px 6px 7px 10px;font:inherit;font-size:13px;color:var(--p-text)}
+.bb-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.bb-search>button{border:0;background:#82304a;color:#fff;border-radius:7px;padding:0 11px;height:30px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:none}
+.bb-toggle{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border:1px solid var(--bb-line);border-radius:10px;background:var(--p-surface);color:var(--p-text);cursor:pointer;padding:0}
+.bb-toggle svg{width:20px;height:20px}
+.bb-toggle .bb-sun{display:none}
+html[data-theme="dark"] .bb-toggle .bb-sun{display:block}
+html[data-theme="dark"] .bb-toggle .bb-moon{display:none}
+.bb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bb-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:760px;margin:0 auto;padding:2px 12px 8px}
+.bb-nav a{text-align:center;padding:7px 4px;font-size:12.5px;font-weight:700;color:var(--p-text);border-radius:999px;text-decoration:none;white-space:nowrap}
+.bb-nav a:hover{background:var(--p-tint);color:var(--p-primary)}
+.bb-nav a[aria-current="page"]{background:#82304a;color:#fff;box-shadow:0 4px 12px rgba(130,48,74,.22)}
+@media (max-width:359px){.bb-brand span.bb-name{display:none}.bb-nav a{font-size:11.5px}}
+@media (min-width:650px){.bb-nav{display:flex;gap:8px}.bb-nav a{padding:7px 16px;font-size:13px}.bb-search{max-width:420px;margin-left:auto}}
+
+/* Hero ala kartu Baihe JJWXC */
+.gy-wrap{padding-top:16px}
+.gy-hero{position:relative;overflow:hidden;display:block;padding:24px 20px 18px;margin:0 0 14px;border-radius:22px;background:linear-gradient(135deg,var(--bb-hero1),var(--bb-hero2));border:1px solid var(--bb-heroB);box-shadow:0 8px 22px rgba(88,33,50,.06)}
+.gy-hero .gy-kicker{color:var(--p-primary);font-size:12px;font-weight:800;letter-spacing:.12em}
+.gy-hero .gy-title{margin:6px 0 8px;color:var(--p-primary-dark);font-size:30px;line-height:1.15;font-weight:850;letter-spacing:-.03em}
+.gy-hero .gy-sub{color:var(--p-muted);font-size:15px;line-height:1.7}
+.gy-hero .gy-stats{display:flex;flex-wrap:nowrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--bb-heroB)}
+.gy-hero .gy-stat{flex:1 1 0;min-width:0;background:transparent;border:0;border-radius:0;padding:0 4px}
+.gy-hero .gy-stat + .gy-stat{border-left:1px solid var(--bb-heroB);padding-left:12px}
+.gy-hero .gy-stat b{display:block;font-size:26px;font-weight:800;color:var(--p-primary-dark);line-height:1.15;letter-spacing:-.02em}
+.gy-hero .gy-stat span{display:block;font-size:12px;color:var(--p-muted);line-height:1.35;margin-top:2px}
+.gy-back{color:var(--p-primary)}
+
+/* Pencarian & alat */
+.gy-search{background:var(--p-bg)}
+.gy-searchbox{border:1px solid var(--bb-line);border-radius:12px;background:var(--p-surface);box-shadow:none}
+.gy-searchbox:focus-within{border-color:var(--p-primary)}
+.gy-ico{color:var(--p-primary)}
+.gy-input{color:var(--p-text)}
+.gy-input::placeholder{color:var(--p-muted);opacity:1}
+.gy-clear{background:var(--p-tint);color:var(--p-primary);border-radius:9px}
+.gy-tool{border-radius:10px;background:var(--p-surface);border-color:var(--bb-line);color:var(--p-primary)}
+
+/* Kartu fitur & bagian */
+.gy-feature{border-radius:14px;background:var(--p-surface);border:1px solid var(--bb-line);border-left:4px solid var(--p-primary);box-shadow:none}
+.gy-ft{color:var(--p-primary-dark)}
+.gy-fd{color:var(--p-muted);line-height:1.6}
+.gy-sec{border-radius:14px;background:var(--p-surface);border:1px solid var(--bb-line);border-left:4px solid var(--p-primary);box-shadow:none}
+.gy-head{background:var(--p-surface)}
+.gy-head:hover{background:var(--p-tint-2)}
+.gy-hname{font-weight:800;color:var(--p-primary-dark);letter-spacing:-.015em}
+.gy-hdesc,.gy-ld{font-size:14px;line-height:1.7;color:var(--p-muted)}
+.gy-badge{background:var(--p-tint);color:var(--p-primary);border-radius:999px}
+.gy-link{background:transparent}
+.gy-lt{color:var(--p-text)}
+.gy-lc{color:var(--p-primary)}
+.gy-chip:not(.on),.gy-tag:not(.on){background:var(--p-surface);border:1px solid var(--bb-line);border-radius:999px}
+.gy-chip.on,.gy-tag.on{background:#82304a;border-color:#82304a;color:#fff}
+html[data-theme="dark"] .gy-chip.on,html[data-theme="dark"] .gy-tag.on{background:#a8446a;border-color:#a8446a;color:#fff}
+.gy-btn,.kc-btn,.gy-pager button{border-radius:10px}
+.gy-card,.md-sheet,.kc-box{background:var(--p-surface)}
+.gy-foot{color:var(--p-muted)}
+.md-syn{font-size:15px;line-height:1.75}
+html[data-theme="dark"] .gy-feature,html[data-theme="dark"] .gy-sec,html[data-theme="dark"] .gy-searchbox{background:var(--p-surface)}
+
+/* Footer bersama, warna marun */
+footer.dp-xfoot[data-dp-xfoot]{background:var(--p-surface)!important;border-color:var(--bb-line)!important;color:var(--p-muted)!important}
+footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links a,footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links a span{color:#82304a!important}
+html[data-theme="dark"] footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links a,html[data-theme="dark"] footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links a span{color:#e08aa6!important}
+footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links span[aria-current=page],footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-links span[aria-current=page] span{color:var(--p-primary-dark)!important}
+footer.dp-xfoot[data-dp-xfoot] .dp-xfoot-rule{background:var(--p-tint)!important}
