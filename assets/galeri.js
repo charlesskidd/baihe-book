@@ -1,4 +1,4 @@
-/* Daftar Pustaka · Baihe Book — Galeri "Katalog Tanpa Sekat": seluruh sampul 52shuku; sinopsis utuh dimuat per bagian saat buku dibuka. */
+/* Daftar Pustaka · Baihe 52shuku — Galeri "Katalog Tanpa Sekat": seluruh sampul 52shuku; sinopsis utuh dimuat per bagian saat buku dibuka. */
 (function (global) {
   "use strict";
   var PAGE_SIZE = 30;

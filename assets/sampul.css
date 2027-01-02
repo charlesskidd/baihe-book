@@ -203,7 +203,7 @@
 .gy-feature-gal{background:var(--p-tint-2)}
 .gl-synnote{margin:-4px 0 10px;font-size:12.5px}
 
-/* GB-62 · tag metrik & genre JJWXC (palet Baihe Book) */
+/* GB-62 · tag metrik & genre JJWXC (palet Baihe 52shuku) */
 .bk-cov{position:relative}
 .bk-tags{display:flex;flex-wrap:wrap;gap:4px;margin:7px 1px 0}
 .bk-pill{display:inline-flex;align-items:center;max-width:100%;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.35;letter-spacing:.01em;border:1px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

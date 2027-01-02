@@ -1,4 +1,4 @@
-/* Baihe Book — header & tab ala Baihe JJWXC, mode terang/gelap. */
+/* Baihe 52shuku — header & tab ala Baihe JJWXC, mode terang/gelap. */
 (function () {
   "use strict";
   var KEY = "baihe-book-theme";
@@ -55,7 +55,7 @@
     var el = document.createElement("header");
     el.className = "bb-top";
     el.innerHTML = '<div class="bb-top-in">' +
-      '<a class="bb-brand" href="' + pre + 'index.html"><span class="bb-logo" aria-hidden="true"><img src="' + pre + 'favicon.svg?v=2" alt="" width="33" height="33"></span><span class="bb-name">Baihe <em>Book</em></span></a>' +
+      '<a class="bb-brand" href="' + pre + 'index.html"><span class="bb-logo" aria-hidden="true"><img src="' + pre + 'favicon.svg?v=2" alt="" width="33" height="33"></span><span class="bb-name">Baihe <em>52shuku</em></span></a>' +
       '<form class="bb-search" id="bb-form" role="search"><label class="bb-sr" for="bb-query">Cari</label><input id="bb-query" type="search" placeholder="' + ph + '" autocomplete="off"><button type="submit" aria-label="Cari">Cari</button></form>' +
       '<button type="button" class="bb-toggle" id="bb-theme-toggle">' + moon + sun + '</button>' +
       '</div><nav class="bb-nav" aria-label="Navigasi utama">' + nav + '</nav>';

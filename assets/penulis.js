@@ -1,4 +1,4 @@
-/* Daftar Pustaka · Baihe Book — Etalase Penulis. */
+/* Daftar Pustaka · Baihe 52shuku — Etalase Penulis. */
 (function (global) {
   "use strict";
   var PAGE = 24;

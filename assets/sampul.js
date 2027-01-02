@@ -1,4 +1,4 @@
-/* Daftar Pustaka · Baihe Book — rak sampul buku + bandingkan 2 buku (tanpa dependensi luar). */
+/* Daftar Pustaka · Baihe 52shuku — rak sampul buku + bandingkan 2 buku (tanpa dependensi luar). */
 (function (global) {
   "use strict";
   var PAGE_SIZE = 30;

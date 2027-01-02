@@ -1,4 +1,4 @@
-/* Daftar Pustaka · Baihe Book — akordeon & pencarian rak di beranda. */
+/* Daftar Pustaka · Baihe 52shuku — akordeon & pencarian rak di beranda. */
 (function () {
   "use strict";
   var secs = Array.prototype.slice.call(document.querySelectorAll(".gy-sec"));
