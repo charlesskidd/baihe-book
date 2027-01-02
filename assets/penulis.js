@@ -2,7 +2,6 @@
 (function (global) {
   "use strict";
   var PAGE = 24;
-  var PAL = ["var(--cover-1)", "var(--cover-2)", "var(--cover-3)", "var(--cover-4)", "var(--cover-5)", "var(--cover-6)", "var(--cover-7)", "var(--cover-8)", "var(--cover-9)", "var(--cover-10)"];
   var A = [], S = { q: "", sort: "count", page: 1 }, cache = {}, listScroll = 0, cur = null;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -15,8 +14,7 @@
     return l;
   }
   function card(a) {
-    var sp = a.sp.map(function (i, k) { return '<i style="--sc:' + PAL[i] + ";--sh:" + (78 + (k * 37) % 22) + '%"></i>'; }).join("");
-    return '<button type="button" class="au" data-k="' + a.k + '"><span class="au-sp" aria-hidden="true">' + sp + '</span><span class="au-b"><span class="au-n">' + esc(a.n) + "</span>" +
+    return '<button type="button" class="au" data-k="' + a.k + '"><span class="au-b"><span class="au-n">' + esc(a.n) + "</span>" +
       '<span class="au-m"><b>' + fmt(a.c) + " novel</b> · ♥ " + fmt(a.l) + " · " + range(a) + "</span>" +
       '<span class="au-tags">' + a.top.map(function (t) { return '<span class="au-tag">' + esc(t) + "</span>"; }).join("") + "</span></span><span class=\"gy-go\">›</span></button>";
   }

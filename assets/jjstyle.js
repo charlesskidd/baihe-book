@@ -46,12 +46,12 @@
     if (document.querySelector(".bb-top")) return;
     var file = location.pathname.split("/").pop() || "index.html";
     if (inRak) file = "rak";
-    var cur = file === "penulis.html" ? "penulis" : file === "galeri.html" ? "galeri" : file === "rak" ? "rak" : "beranda";
-    var tabs = [["beranda", "index.html", "Beranda"], ["rak", "index.html#daftar-rak", "Rak Tematik"], ["penulis", "penulis.html", "Penulis"], ["galeri", "galeri.html", "Galeri"]];
+    var cur = file === "penulis.html" ? "penulis" : file === "galeri.html" ? "galeri" : file === "rak" || file === "rak.html" ? "rak" : "beranda";
+    var tabs = [["beranda", "index.html", "Beranda"], ["rak", "rak.html", "Rak Tematik"], ["penulis", "penulis.html", "Penulis"], ["galeri", "galeri.html", "Galeri"]];
     var nav = tabs.map(function (t) { return '<a href="' + pre + t[1] + '"' + (t[0] === cur ? ' aria-current="page"' : "") + (t[0] === "rak" ? ' id="bb-tab-rak"' : "") + '>' + t[2] + '</a>'; }).join("");
     var moon = '<svg class="bb-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
     var sun = '<svg class="bb-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-    var ph = cur === "beranda" || cur === "rak" ? "Cari nama rak…" : cur === "penulis" ? "Cari penulis…" : "Cari judul, penulis…";
+    var ph = cur === "rak" ? "Cari nama rak…" : cur === "penulis" ? "Cari penulis…" : "Cari judul, penulis…";
     var el = document.createElement("header");
     el.className = "bb-top";
     el.innerHTML = '<div class="bb-top-in">' +
@@ -84,30 +84,6 @@
       location.href = pre + "galeri.html";
     });
     document.addEventListener("input", function (e) { if (e.target !== query && e.target === pageInput()) query.value = e.target.value; });
-
-    var rakTab = document.getElementById("bb-tab-rak");
-    function markRak(on) {
-      var links = el.querySelectorAll(".bb-nav a");
-      for (var i = 0; i < links.length; i++) links[i].removeAttribute("aria-current");
-      links[on ? 1 : 0].setAttribute("aria-current", "page");
-    }
-    if (cur === "beranda" && rakTab) {
-      rakTab.addEventListener("click", function (e) {
-        var t = document.getElementById("daftar-rak");
-        if (!t) return;
-        e.preventDefault();
-        window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + window.scrollY - headerH() - 6), behavior: "auto" });
-        try { history.replaceState(null, "", "#daftar-rak"); } catch (x) {}
-        markRak(true);
-      });
-      el.querySelectorAll(".bb-nav a")[0].addEventListener("click", function (e) {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "auto" });
-        try { history.replaceState(null, "", location.pathname); } catch (x) {}
-        markRak(false);
-      });
-      if (location.hash === "#daftar-rak") setTimeout(function () { rakTab.click(); }, 50);
-    }
 
     var pending = null;
     try { pending = sessionStorage.getItem("baihe-book-cari"); } catch (x) {}

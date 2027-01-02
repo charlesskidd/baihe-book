@@ -739,6 +739,7 @@
   }
 
   function renderTray() {
+    if (SHELF.mode === "beranda") return;
     var n = CMP.length;
     tray.hidden = n === 0;
     document.documentElement.classList.toggle("has-tray", n > 0);
@@ -887,6 +888,66 @@
     renderList(false);
   }
   global.BBShelf = { show: showList };
+
+  if (SHELF.mode === "beranda") {
+    var drawHome = function () {
+      var counts = SHELF.homeCounts || [], left = [], groups = [];
+      counts.forEach(function (n, i) { if (n > 0) left.push(i); });
+      while (groups.length < 3 && left.length) {
+        var weight = left.reduce(function (sum, i) { return sum + counts[i]; }, 0);
+        var draw = Math.random() * weight, j = 0;
+        while (j < left.length - 1 && draw >= counts[left[j]]) { draw -= counts[left[j]]; j++; }
+        groups.push(left.splice(j, 1)[0]);
+      }
+      var mix = function (list) {
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1)), t = list[i];
+          list[i] = list[j]; list[j] = t;
+        }
+        return list;
+      };
+      Promise.all(groups.map(function (i) {
+        return fetch(new URL("data/beranda/" + String(i).padStart(3, "0") + ".json?v=pisah20270102", location.href)).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        }).then(function (rows) {
+          return rows.map(function (r) {
+            return Object.assign({ id: r[0], t: r[1], o: r[2], a: r[3], g: r[4], p: r[5], l: r[6], s: r[7], tg: r[8] || [], u: r[9], sy: "" }, r[10] || {});
+          });
+        });
+      })).then(function (parts) {
+        var selected = [], previous = "";
+        try { previous = sessionStorage.getItem("baihe-book-beranda-acak") || ""; } catch (e) {}
+        parts.forEach(function (part) { selected = selected.concat(mix(part.slice()).slice(0, 4)); });
+        mix(selected);
+        var key = function (list) { return list.map(function (b) { return b.id; }).sort().join("|"); };
+        if (key(selected) === previous) {
+          var alternatives = [].concat.apply([], parts).filter(function (b) { return selected.indexOf(b) < 0; });
+          if (alternatives.length) selected[0] = alternatives[Math.floor(Math.random() * alternatives.length)];
+        }
+        try { sessionStorage.setItem("baihe-book-beranda-acak", key(selected)); } catch (e) {}
+        BYID = {};
+        selected.forEach(function (b) {
+          b._syLoaded = !b._bucket;
+          if (b._bucket) BYID[b.id] = b;
+        });
+        BOOKS = VIEW = prep(selected);
+        app.innerHTML = '<div class="bk-grid" id="grid">' + VIEW.map(function (b, k) { return coverHtml(b, k); }).join("") + "</div>";
+        app.setAttribute("data-ready", "1");
+      }).catch(function () {
+        app.innerHTML = '<div class="gy-empty">Novel gagal dimuat. Muat ulang halaman atau <a href="galeri.html">buka Galeri</a>.</div>';
+      });
+    };
+    app.addEventListener("click", function (ev) {
+      var cover = ev.target.closest(".bk[data-i]");
+      if (!cover) return;
+      var b = VIEW[+cover.getAttribute("data-i")];
+      if (b) ensureSyn(b).then(function () { openBook(b); });
+    });
+    drawHome();
+    global.addEventListener("pageshow", function (ev) { if (ev.persisted) drawHome(); });
+    return;
+  }
 
   renderTray();
   app.innerHTML = '<div class="gy-loading">Memuat galeri seluruh katalog…</div>';
